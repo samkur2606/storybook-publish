@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0-test.259"><meta name="storybook-build-commit" content="bed04df0a35d4f0e2f323884d7fda2a8a1d06fc4"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0-test.260"><meta name="storybook-build-commit" content="a0e137d752c74c8a3dc1a180dbba1a970cf93203"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -632,18 +632,20 @@ html.reader-active,body.reader-active{
 #settingsDialog .quick-action-options button:focus-visible{outline:2px solid #b17c3f;outline-offset:2px}
 #shelfLauncher{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #shelfDock{transform-origin:bottom right;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,transform .30s cubic-bezier(.22,.8,.25,1)}
-#shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:280px;height:68px;border-radius:34px;background:#795436;border-color:#795436}
+#shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:280px;height:68px;border-radius:16px;background:#fff8ed;border-color:#d8c4a5}
 #shelfDock{transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,background-color .30s,border-color .30s}
 #shelfLauncher{left:auto;width:58px;transition:opacity .15s,transform .25s,background-color .30s,color .30s}
-#shelfLauncher[data-quick-pending="true"]{background:transparent;color:#fff8ed;--launcher-icon-surface:#795436}
+#shelfLauncher[data-quick-pending="true"]{background:transparent;color:#624529;--launcher-icon-surface:#fff8ed}
+#shelfDock[data-holding="true"]:has(#shelfLauncher[data-quick-confirmed="true"]){background:#ecdbc1;border-color:#c4a37b;transition-duration:.30s,.30s,.30s,.10s,.10s}
+#shelfLauncher[data-quick-confirmed="true"]{--launcher-icon-surface:#ecdbc1}
 #shelfLauncher .quick-hold-symbol circle{fill:var(--launcher-icon-surface,#fff8ed);transition:fill .30s}
-#shelfQuickPreview{position:absolute;left:15px;right:82px;top:50%;pointer-events:none;color:#fff8ed;opacity:0;transform:translate(8px,-50%);transition:opacity .14s,transform .22s cubic-bezier(.22,.8,.25,1);visibility:hidden}
+#shelfQuickPreview{position:absolute;left:15px;right:82px;top:50%;pointer-events:none;color:#624529;opacity:0;transform:translate(8px,-50%);transition:opacity .14s,transform .22s cubic-bezier(.22,.8,.25,1);visibility:hidden}
 #shelfQuickPreview[data-visible="true"]{visibility:visible;opacity:1;transform:translate(0,-50%)}
 #shelfQuickPreview .quick-preview-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;line-height:1.3}
-#shelfQuickPreview .quick-preview-row svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;--quick-action-surface:#795436}
+#shelfQuickPreview .quick-preview-row svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;--quick-action-surface:#fff8ed}
 #shelfQuickPreview .quick-preview-row span{min-width:0;overflow-wrap:anywhere}
-#shelfQuickPreview .quick-preview-track{height:3px;margin-top:8px;border-radius:3px;background:#a68160;overflow:hidden}
-#shelfQuickPreview .quick-preview-progress{height:100%;background:#fff8ed;transform:scaleX(0);transform-origin:left;border-radius:3px}
+#shelfQuickPreview .quick-preview-track{height:3px;margin-top:8px;border-radius:3px;background:#e5d6c1;overflow:hidden}
+#shelfQuickPreview .quick-preview-progress{height:100%;background:#795436;transform:scaleX(0);transform-origin:left;border-radius:3px}
 #shelfQuickPreview[data-visible="true"] .quick-preview-progress{animation:quickPreviewProgress 700ms linear forwards}
 #shelfQuickPreview[data-confirmed="true"] .quick-preview-progress{animation:none;transform:scaleX(1)}
 @keyframes quickPreviewProgress{to{transform:scaleX(1)}}
