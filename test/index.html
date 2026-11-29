@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.235"><meta name="storybook-build-commit" content="2672b6cdc622a7621f837d775911891e52c0644e"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.236"><meta name="storybook-build-commit" content="e1efa19485b35b4bead495906467c6d1dc08aed6"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -711,12 +711,15 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 #surpriseCovers[data-count="1"]{max-width:190px}
 #surpriseCovers[data-count="2"]{max-width:330px}
 .surprise-slot{display:grid;place-items:center;width:100%;aspect-ratio:9/19.5;min-width:0;position:relative}
-.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;transform-origin:center}
-.surprise-slot img.highlighted,.surprise-slot img.chosen{position:relative;z-index:1}
-#surpriseResult{display:grid;justify-items:center;gap:6px;margin-top:12px;min-height:0}
+.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;transform-origin:center;box-shadow:0 3px 9px #50382426}
+.surprise-slot img.chosen{position:relative;z-index:1}
+#surpriseResult{display:grid;justify-items:center;align-items:center;margin-top:12px;min-height:0}
+#surpriseResult>*{grid-area:1/1}
+#surpriseOutcome{display:grid;justify-items:center;gap:6px;width:100%;visibility:hidden}
+#surpriseResult.revealed #surpriseOutcome{visibility:visible}
+#surpriseResult.revealed #surpriseSearching{visibility:hidden}
 #surpriseTitle{font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:0;line-height:1.3;overflow-wrap:anywhere}
-#surpriseTitle:empty{display:none}
-#surpriseHint{font-size:14px;color:#795436;margin:0;line-height:1.4}
+#surpriseHint,#surpriseSearching{font-size:14px;color:#795436;margin:0;line-height:1.4}
 @media (max-height:480px){#surpriseCovers{max-width:240px}#surpriseCovers[data-count="1"]{max-width:100px}#surpriseCovers[data-count="2"]{max-width:170px}#surpriseHeading{margin-bottom:10px}#surpriseResult{margin-top:10px}}
 </style></head><body>
 
@@ -758,7 +761,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 <dialog id="surpriseDialog" aria-labelledby="surpriseHeading">
   <div class="surprise-content"><h2 id="surpriseHeading">Unsere nächste Geschichte</h2>
   <div id="surpriseCovers" aria-hidden="true"></div>
-  <div id="surpriseResult"><p id="surpriseTitle" aria-live="polite"></p><p id="surpriseHint">Eine Geschichte wird entdeckt …</p></div></div>
+  <div id="surpriseResult"><p id="surpriseSearching">Eine Geschichte wird entdeckt …</p><div id="surpriseOutcome"><p id="surpriseTitle"></p><p id="surpriseHint">Gleich beginnt unsere Geschichte …</p></div></div></div>
 </dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsHeading">
   <div class="settings-toolbar">
@@ -1534,13 +1537,13 @@ function shuffleSurpriseItems(items){
   return copy;
 }
 function surpriseHighlightRoute(count,selectedIndex){
-  if(count===1)return [0];
+  if(count===1)return [];
   const route=[];
-  for(let step=0;step<5;step++){
-    const choices=Array.from({length:count},(_,i)=>i).filter(i=>i!==route[route.length-1]);
-    if(step===4&&choices.includes(selectedIndex)&&choices.length===1)break;
-    const eligible=step===4?choices.filter(i=>i!==selectedIndex):choices;
-    route.push(eligible[Math.floor(Math.random()*eligible.length)]);
+  for(let step=0;step<3;step++){
+    const choices=Array.from({length:count},(_,i)=>i).filter(i=>i!==route[route.length-1]&&(step!==2||i!==selectedIndex));
+    // With two candidates the alternating sequence must also end at the chosen book.
+    if(!choices.length)return [1-selectedIndex,selectedIndex,1-selectedIndex,selectedIndex];
+    route.push(choices[Math.floor(Math.random()*choices.length)]);
   }
   route.push(selectedIndex);
   return route;
@@ -1565,16 +1568,16 @@ async function prepareSurpriseBridge(dialog,selected,rect,cleanup){
 }
 async function revealSurprise(chosen,items){
   if(!motionAllowed())return true;
-  const dialog=$('surpriseDialog'),covers=$('surpriseCovers'),title=$('surpriseTitle'),hint=$('surpriseHint');
+  const dialog=$('surpriseDialog'),covers=$('surpriseCovers'),title=$('surpriseTitle'),result=$('surpriseResult');
   const alternatives=shuffleSurpriseItems(items.filter(item=>item.book.id!==chosen.book.id)).slice(0,2);
   const previews=shuffleSurpriseItems([chosen,...alternatives]);
   const animations=[];
   let selectedImage,cancelled=false,retained=false;
-  const cleanup=()=>{for(const animation of animations)animation.cancel();covers.replaceChildren();title.textContent='';hint.textContent=''};
+  const cleanup=()=>{for(const animation of animations)animation.cancel();covers.replaceChildren();title.textContent='';result.classList.remove('revealed')};
   const cancel=()=>{cancelled=true;for(const animation of animations)animation.cancel()};
   const animate=(element,frames,options)=>{const animation=element.animate(frames,options);animations.push(animation);return animation.finished.catch(()=>{})};
   dialog.addEventListener('cancel',cancel);
-  covers.replaceChildren();covers.dataset.count=String(previews.length);covers.style.setProperty('--surprise-count',String(previews.length));title.textContent='';hint.textContent='Eine Geschichte wird entdeckt …';
+  covers.replaceChildren();covers.dataset.count=String(previews.length);covers.style.setProperty('--surprise-count',String(previews.length));title.textContent=chosen.book.title;result.classList.remove('revealed');
   try{
     const images=[];
     for(const item of previews){
@@ -1584,31 +1587,32 @@ async function revealSurprise(chosen,items){
       slot.append(image);covers.append(slot);images.push(image);if(item===chosen)selectedImage=image;
     }
     dialog.showModal();
-    await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(10px) scale(.93)'},{opacity:1,transform:'none'}],{duration:480,delay:i*100,easing:'ease-out',fill:'both'})));
+    await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:350,delay:i*50,easing:'ease-out',fill:'both'})));
     if(cancelled||!dialog.open)return false;
     const route=surpriseHighlightRoute(images.length,images.indexOf(selectedImage));
-    // Shift visual depth at a constant pace without outlines, glow or layout movement.
-    const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.64,boxShadow:marked?'0 6px 12px #50382440':'0 0 0 #50382400'});
-    let previous=-1;
-    for(const index of route){
-      if(cancelled||!dialog.open)return false;
-      for(const [i,image] of images.entries())image.classList.toggle('highlighted',i===index);
+    const neutral={transform:'scale(1)',opacity:1};
+    const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.72});
+    // One uninterrupted compositor-friendly timeline per cover. Each focus transition
+    // uses most of its beat, with a brief settling period before the next focus.
+    if(route.length){
       await Promise.all(images.map((image,i)=>{
-        const from=previous<0?{transform:'scale(1)',opacity:1,boxShadow:'0 0 0 #50382400'}:focusStyle(i===previous);
-        const to=focusStyle(i===index);
-        return animate(image,[{...from,offset:0},{...to,offset:.55},{...to,offset:1}],{duration:220,easing:'ease-out',fill:'forwards'});
+        const frames=[{...neutral,offset:0,easing:'cubic-bezier(.4,0,.2,1)'}];
+        route.forEach((index,step)=>{
+          const state=focusStyle(i===index);
+          frames.push({...state,offset:(step+.82)/route.length,easing:'linear'});
+          frames.push({...state,offset:(step+1)/route.length,easing:'cubic-bezier(.4,0,.2,1)'});
+        });
+        return animate(image,frames,{duration:1040,fill:'forwards'});
       }));
-      previous=index;
     }
     if(cancelled||!dialog.open)return false;
-    for(const image of images)image.classList.remove('highlighted');
-    selectedImage.classList.add('chosen');title.textContent=chosen.book.title;hint.textContent='Gleich beginnt unsere Geschichte …';
+    selectedImage.classList.add('chosen');result.classList.add('revealed');
     await Promise.all([
-      animate(selectedImage,[focusStyle(true),{transform:'scale(1.26)',opacity:1,boxShadow:'0 8px 18px #50382440'}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
-      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.4,transform:'scale(.88)',boxShadow:'0 0 0 #50382400'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
+      animate(selectedImage,[route.length?focusStyle(true):neutral,{transform:'scale(1.26)',opacity:1}],{duration:450,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
+      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.48,transform:'scale(.88)'}],{duration:450,easing:'ease-in-out',fill:'forwards'}))
     ]);
     if(cancelled||!dialog.open)return false;
-    await animate(title,[{opacity:1},{opacity:1}],{duration:750});
+    await animate(title,[{opacity:1},{opacity:1}],{duration:550});
     if(cancelled||!dialog.open)return false;
     const rect=selectedImage.getBoundingClientRect();
     const blob=imageUrls.get(selectedImage)?.blob;
