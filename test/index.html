@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.211"><meta name="storybook-build-commit" content="2227990e65b5f13b72e0fbc44a1d121e1ece1ff9"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.212"><meta name="storybook-build-commit" content="50201a5906d1285d3b046b39799a0ce98ff53b22"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -151,7 +151,7 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 #offlineSettings .storage-breakdown dd{margin:0;text-align:right;font-weight:650}
 #offlineSettings .storage-origin{display:grid;gap:6px;margin:12px 0;padding:12px;border:1px solid #dec9ae;border-radius:12px}
 #offlineSettings .storage-origin progress{width:100%;height:8px;accent-color:#795436}
-#offlineSettings .storage-origin progress[hidden],#offlineSettings .storage-origin button[hidden]{display:none}
+#offlineSettings .storage-origin progress[hidden]{display:none}
 #offlineSettings .storage-origin p{margin:0}
 #offlineLoading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;color:#795436;font-size:14px}
 #offlineLoading[hidden],#offlineResults[hidden]{display:none}
@@ -808,10 +808,6 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
           <dl class="storage-breakdown"><dt>Belegt (gesamte Website)</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
           <progress id="storageUsageBar" max="100" value="0" aria-label="Anteil des belegten Speicherkontingents" hidden></progress>
           <p class="offline-hint">Browser-Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Kein garantierter freier Gerätespeicher.</p>
-          <strong>Dauerhafte Speicherung</strong>
-          <p id="storagePersistence" role="status" aria-live="polite">Wird geprüft …</p>
-          <p class="offline-hint">Kann automatisches Entfernen bei Speicherknappheit verhindern. Manuelles Löschen bleibt möglich.</p>
-          <button id="storagePersist" class="offline-refresh" type="button" hidden>Dauerhafte Speicherung anfragen</button>
         </div>
         <label class="offline-choice"><input id="offlineSelectAll" type="checkbox" disabled> Alle auswählen</label>
         <div id="offlineList"></div>
@@ -1925,7 +1921,7 @@ $('appEnvironment').addEventListener('toggle',event=>{
 });
 // Enumerate only app-owned book databases; never open unrelated browser stores.
 const OFFLINE_DB_NAMES=['storybook-production','storybook-test'];
-let offlineRows=[],offlineSelected=new Set(),offlineBusy=false,offlineFailedNames=new Set(),storagePersistBusy=false;
+let offlineRows=[],offlineSelected=new Set(),offlineBusy=false,offlineFailedNames=new Set();
 function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':'Test'}
 function offlineBytes(value){
   try{
@@ -1963,26 +1959,7 @@ async function refreshBrowserStorage(){
       }
     }catch{}
   }
-  await refreshStoragePersistence();
 }
-async function refreshStoragePersistence(message=''){
-  const storage=navigator.storage,button=$('storagePersist'),status=$('storagePersistence');
-  button.hidden=true;button.disabled=storagePersistBusy;
-  if(typeof storage?.persisted!=='function'){status.textContent='Vom Browser nicht unterstützt.';return}
-  try{
-    const persistent=await storage.persisted();
-    status.textContent=message||(persistent?'Gewährt':'Nicht gewährt');
-    button.hidden=persistent||typeof storage.persist!=='function';
-  }catch{status.textContent='Status konnte nicht geprüft werden.'}
-}
-$('storagePersist').onclick=async()=>{
-  if(storagePersistBusy||typeof navigator.storage?.persist!=='function')return;
-  storagePersistBusy=true;$('storagePersist').disabled=true;
-  let message;
-  try{const granted=await navigator.storage.persist();message=granted?'Dauerhafte Speicherung gewährt.':'Der Browser hat die Anfrage nicht gewährt.'}
-  catch{message='Dauerhafte Speicherung konnte nicht angefragt werden.'}
-  finally{storagePersistBusy=false;await refreshStoragePersistence(message)}
-};
 function offlineNames(){return bookStorage.names()}
 function readOfflineRows(name){
   return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!validStoredBook(v)}));
