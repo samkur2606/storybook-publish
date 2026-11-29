@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.229"><meta name="storybook-build-commit" content="5797cb3ae85852cf555f293efebebecab868a0cf"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.230"><meta name="storybook-build-commit" content="fecf2e81795aca8e49cfd5826586171f4f6cfd80"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1580,7 +1580,11 @@ async function revealSurprise(chosen,items){
     ]);
     if(cancelled||!dialog.open)return false;
     await animate(title,[{opacity:1},{opacity:1}],{duration:750});
-    return !cancelled&&dialog.open;
+    if(cancelled||!dialog.open)return false;
+    const rect=selectedImage.getBoundingClientRect();
+    const blob=imageUrls.get(selectedImage)?.blob;
+    const src=blob?null:(selectedImage.currentSrc||selectedImage.src);
+    return {rect,blob,src};
   }finally{dialog.removeEventListener('cancel',cancel);for(const animation of animations)animation.cancel();if(dialog.open)dialog.close();covers.replaceChildren();title.textContent='';hint.textContent=''}
 }
 $('surpriseBook').onclick=async()=>{
@@ -1588,10 +1592,10 @@ $('surpriseBook').onclick=async()=>{
   const items=surpriseCandidates();if(!items.length)return;
   const chosen=chooseSurprise(items);surpriseBusy=true;syncSurpriseButton(items);
   try{
-    if(!await revealSurprise(chosen,items))return;
+    const origin=await revealSurprise(chosen,items);if(!origin)return;
     const current=surpriseCandidates().find(item=>item.book.id===chosen.book.id);
     if(!current){$('shelfFeedback').textContent='Das ausgewählte Buch ist gerade nicht verfügbar.';return}
-    if(current.offline)openBook(current.book.id);else await downloadOnlineBook(current.book,{propagate:true});
+    if(current.offline)openBook(current.book.id,origin===true?null:origin);else await downloadOnlineBook(current.book,{propagate:true,openOrigin:origin===true?null:origin});
     if(active?.id===current.book.id){surpriseSeen.add(current.book.id);lastSurpriseId=current.book.id}
   }catch(error){$('shelfFeedback').textContent='Das Überraschungsbuch konnte nicht geöffnet werden.'}
   finally{surpriseBusy=false;syncSurpriseButton(shelfItems())}
@@ -1729,9 +1733,9 @@ function coverFlight(source,from,to){
   const animation=image.animate([{transform:'none',borderRadius:'6px'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+(to.width/from.width)+','+(to.height/from.height)+')',borderRadius:'0px'}],{duration:BOOK_CLOSE_DURATION,easing:BOOK_CLOSE_EASING,fill:'forwards'});
   return {image,animation};
 }
-function openBook(id){
+function openBook(id,origin=null){
   if(readerClosing||active)return;
-  const cover=shelfCover(id),from=cover?.getBoundingClientRect();
+  const cover=shelfCover(id),from=origin?.rect||cover?.getBoundingClientRect();
   active=books.find(book=>book.id===id);
   if(!active)return;
   setReaderMenu(false);
@@ -1749,18 +1753,19 @@ function openBook(id){
   // Reverse the closing motion using the already-painted shelf cover.
   const reader=$('reader'),target=$('sheet').querySelector('img');
   if(!motionAllowed()||!target)return;
-  const src=cover?.currentSrc||cover?.src;
+  const src=origin?.blob||origin?.src||cover?.currentSrc||cover?.src;
   const bookAtOpen=active;
   const fallback=()=>reader.animate([{opacity:0},{opacity:1}],{duration:240,easing:BOOK_OPEN_EASING});
   if(!src||!from||!from.width||!from.height){fallback();return}
   // Compute the final 9:16 cover rectangle from the viewport, not an undecoded image.
   const bounds=$('sheet').getBoundingClientRect();
-  const ratio=cover.naturalWidth&&cover.naturalHeight?cover.naturalWidth/cover.naturalHeight:9/16;
+  const ratio=origin?9/16:cover?.naturalWidth&&cover?.naturalHeight?cover.naturalWidth/cover.naturalHeight:9/16;
   const width=Math.min(bounds.width,bounds.height*ratio),height=width/ratio;
   const left=bounds.left+(bounds.width-width)/2,top=bounds.top+(bounds.height-height)/2;
   const to={left,top,width,height,bottom:top+height};
   // Rasterize at the destination size; animate only composited transforms and opacity.
-  const layer=cloneBookImage(cover);
+  const layer=origin?document.createElement('img'):cloneBookImage(cover);
+  if(origin){if(origin.blob)setBlobImage(layer,origin.blob);else if(origin.src)layer.src=origin.src;else copyBookImageSource(layer,cover)}
   layer.removeAttribute('loading');layer.removeAttribute('id');layer.alt='';layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'fixed',left:left+'px',top:top+'px',width:width+'px',height:height+'px',maxWidth:'none',maxHeight:'none',objectFit:'contain',pointerEvents:'none',zIndex:'950',transformOrigin:'top left',willChange:'transform',borderRadius:'0',margin:'0'});
   const initial='translate3d('+(from.left-left)+'px,'+(from.top-top)+'px,0) scale('+(from.width/width)+','+(from.height/height)+')';
@@ -2714,7 +2719,7 @@ async function downloadOnlineBook(entry,options={}){
     const panel=$('importOverlay').querySelector('.import-panel');
     if(motionAllowed()){const success=panel.animate([{transform:'scale(1)'},{transform:'scale(1.025)',offset:.45},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});await success.finished.catch(()=>{})}
     $('importOverlay').hidden=true;
-    if(options.open!==false)openBook(book.id);
+    if(options.open!==false)openBook(book.id,options.openOrigin||null);
   }catch(e){
     if(options.propagate)throw e;
     alert('Online-Buch konnte nicht geladen werden: '+e.message);
