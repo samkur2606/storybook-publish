@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.225"><meta name="storybook-build-commit" content="3ed9fa01852e87c690a9f021bc342d418284020d"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.226"><meta name="storybook-build-commit" content="46171e32548987a4ad9fd82a5e884ca117801c8b"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -703,14 +703,19 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 #surpriseDialog{box-sizing:border-box;width:min(560px,92vw);max-width:92vw;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:clamp(16px,5vw,28px);border:1px solid #d4bc9e;border-radius:22px;background:#fff8ed;color:#503824;text-align:center;box-shadow:0 12px 40px #50382430;overflow:auto}
 #surpriseDialog::backdrop{background:#50382465}
 #surpriseHeading{font-size:clamp(20px,5.6vw,27px);margin:0 0 24px}
-#surpriseCovers{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,12px);min-height:0;padding:12px 0}
+#surpriseCovers{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,12px);min-height:0;padding:clamp(22px,6vw,36px) 0;position:relative;isolation:isolate;overflow:visible}
 #surpriseCovers img{display:block;width:min(29%,140px,30dvh);aspect-ratio:9/16;object-fit:contain;border-radius:6px;outline:2px solid transparent;outline-offset:3px;transform-origin:center}
-#surpriseCovers img.chosen{outline-color:#a17c54;position:relative;z-index:1;box-shadow:0 5px 16px #50382430}
+#surpriseCovers img.chosen{outline-color:#b58a45;position:relative;z-index:1;box-shadow:0 5px 16px #50382430}
+#surpriseFrame{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid #b58a45;border-radius:9px;opacity:0;z-index:2;box-shadow:0 0 8px #b58a4533}
 #surpriseCovers[data-count="1"] img{width:min(55%,190px,33dvh)}
 #surpriseCovers[data-count="2"] img{width:min(39%,165px,30dvh)}
-#surpriseTitle{min-height:2.5em;font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:24px 0 8px;line-height:1.3}
-#surpriseHint{font-size:14px;color:#795436;margin:0;min-height:1.4em}
-#surpriseSparkle{display:block;margin:10px auto 0;width:28px;height:28px;color:#a17c54;opacity:0}
+#surpriseResult{display:grid;justify-items:center;gap:6px;margin-top:8px;min-height:2.8em}
+#surpriseTitle{font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:0;line-height:1.3}
+#surpriseTitle:empty,#surpriseSparkle[hidden]{display:none}
+#surpriseHint{font-size:14px;color:#795436;margin:0;line-height:1.4}
+#surpriseSparkle{display:inline-block;width:15px;height:15px;color:#b28a51;opacity:0;vertical-align:middle;flex:none}
+#surpriseTitleRow{display:flex;align-items:center;justify-content:center;gap:7px}
+#surpriseTitleRow:has(#surpriseTitle:empty){display:none}
 #surpriseSparkle svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 
@@ -752,9 +757,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 <dialog id="surpriseDialog" aria-labelledby="surpriseHeading">
   <h2 id="surpriseHeading">Unsere nächste Geschichte</h2>
   <div id="surpriseCovers" aria-hidden="true"></div>
-  <span id="surpriseSparkle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg></span>
-  <p id="surpriseTitle" aria-live="polite"></p>
-  <p id="surpriseHint">Eine Geschichte wird entdeckt …</p>
+  <div id="surpriseResult"><div id="surpriseTitleRow"><span id="surpriseSparkle" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg></span><p id="surpriseTitle" aria-live="polite"></p></div><p id="surpriseHint">Eine Geschichte wird entdeckt …</p></div>
 </dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsHeading">
   <div class="settings-toolbar">
@@ -1542,31 +1545,31 @@ async function revealSurprise(chosen,items){
       covers.append(image);if(item===chosen)selectedImage=image;
     }
     dialog.showModal();
-    await Promise.all(previews.map((_,i)=>animate(covers.children[i],[{opacity:0,transform:'translateY(14px) scale(.93)'},{opacity:1,transform:'none'}],{duration:900,delay:i*180,easing:'ease-out',fill:'both'})));
+    await Promise.all(previews.map((_,i)=>animate(covers.children[i],[{opacity:0,transform:'translateY(14px) scale(.93)'},{opacity:1,transform:'none'}],{duration:550,delay:i*110,easing:'ease-out',fill:'both'})));
     if(cancelled||!dialog.open)return false;
-    // A gentle individual sway suggests discovery without cycling through possible winners.
-    await Promise.all([...covers.children].map((image,i)=>{
-      const direction=i%2===0?1:-1;
-      return animate(image,[
-        {transform:'none',offset:0},
-        {transform:'translateY(-5px) rotate('+(-4*direction)+'deg)',offset:.28},
-        {transform:'translateY(-3px) rotate('+(4*direction)+'deg)',offset:.58},
-        {transform:'rotate('+(-1.5*direction)+'deg)',offset:.8},
-        {transform:'none',offset:1}
-      ],{duration:1050,delay:i*65,easing:'ease-in-out'});
-    }));
+    // Move one continuous frame at a steady pace; the covers themselves remain still.
+    const images=[...covers.children],frame=document.createElement('span');
+    frame.id='surpriseFrame';frame.setAttribute('aria-hidden','true');covers.append(frame);
+    const origin=covers.getBoundingClientRect();
+    const positions=images.map(image=>{const r=image.getBoundingClientRect();return {left:r.left-origin.left-4,top:r.top-origin.top-4,width:r.width+8,height:r.height+8}});
+    const selectedIndex=images.indexOf(selectedImage);
+    const route=images.length===1?[selectedIndex]:[...images.map((_,i)=>i),...images.map((_,i)=>i).reverse().slice(1)];
+    if(route[route.length-1]!==selectedIndex)route.push(selectedIndex);
+    const geometry=p=>({left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',opacity:1});
+    await animate(frame,route.map(i=>geometry(positions[i])),{duration:1350,easing:'linear',fill:'forwards'});
+    frame.remove();
     if(cancelled||!dialog.open)return false;
-    selectedImage.classList.add('chosen');title.textContent=chosen.book.title;hint.textContent='Gleich beginnt unsere Geschichte …';
+    selectedImage.classList.add('chosen');sparkle.hidden=false;title.textContent=chosen.book.title;hint.textContent='Gleich beginnt unsere Geschichte …';
     await Promise.all([
-      animate(selectedImage,[{transform:'scale(1)'},{transform:'scale(1.22)'}],{duration:850,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
-      animate(sparkle,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],{duration:650,easing:'ease-out',fill:'forwards'}),
-      ...[...covers.children].filter(image=>image!==selectedImage).map(image=>animate(image,[{opacity:1,transform:'scale(1)'},{opacity:.4,transform:'scale(.93)'}],{duration:850,easing:'ease-in-out',fill:'forwards'}))
+      animate(selectedImage,[{transform:'scale(1)'},{transform:'scale(1.4)'}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
+      animate(sparkle,[{opacity:0},{opacity:1}],{duration:400,delay:180,easing:'ease-out',fill:'both'}),
+      ...[...covers.children].filter(image=>image!==selectedImage).map(image=>animate(image,[{opacity:1,transform:'scale(1)'},{opacity:.35,transform:'scale(.85)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
     ]);
     if(cancelled||!dialog.open)return false;
     // Keep the revealed title readable without an additional draw or countdown.
     await animate(title,[{opacity:1},{opacity:1}],{duration:750});
     return !cancelled&&dialog.open;
-  }finally{dialog.removeEventListener('cancel',cancel);for(const animation of animations)animation.cancel();if(dialog.open)dialog.close();covers.replaceChildren();title.textContent='';hint.textContent=''}
+  }finally{dialog.removeEventListener('cancel',cancel);for(const animation of animations)animation.cancel();if(dialog.open)dialog.close();covers.replaceChildren();sparkle.hidden=true;title.textContent='';hint.textContent=''}
 }
 $('surpriseBook').onclick=async()=>{
   if(surpriseBusy||shelfBusy||importingBooks||modeSwitchPending||active||readerClosing||shelfSelecting||shelfPanel)return;
