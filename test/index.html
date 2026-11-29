@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.206"><meta name="storybook-build-commit" content="542e550f391f729b1e428cbf2cbad882456074c3"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.207"><meta name="storybook-build-commit" content="d128657a54260b5aeec3949d11a5729b39d5ff82"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1823,7 +1823,40 @@ const bookStorage=(()=>{
   }
   return Object.freeze({names,list,save,remove,inventory});
 })();
-function saveBook(book){return bookStorage.save(book)}
+// Persist binary images; keep the existing reader/export representation at the UI boundary.
+function isStoredImage(value){return value instanceof Blob&&value.size>0&&/^image\//.test(value.type)}
+function validStoredBook(book){
+  return book&&typeof book.title==='string'&&Array.isArray(book.pages)&&book.pages.length>0&&book.pages.every(page=>isStoredImage(page)||(typeof page==='string'&&page.startsWith('data:image/')));
+}
+function imageDataUri(value){
+  if(typeof value==='string')return Promise.resolve(value);
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error||Error('Bild konnte nicht geladen werden.'));
+    reader.onabort=()=>reject(Error('Bildladen abgebrochen.'));
+    reader.readAsDataURL(value);
+  });
+}
+async function hydrateBook(book){
+  if(!validStoredBook(book))throw Error('Das Buchpaket enthält keine gültigen Seiten.');
+  const pages=[];
+  for(const image of book.pages)pages.push(await imageDataUri(image));
+  const result={...book,pages};
+  if(isStoredImage(book.cover))result.cover=await imageDataUri(book.cover);
+  return result;
+}
+function binaryImage(value){
+  if(isStoredImage(value))return value;
+  if(typeof value!=='string'||!/^data:image\/[^;,]+;base64,/.test(value))throw Error('Ungültige Bilddaten.');
+  return new Blob([toBytes(value)],{type:value.slice(5,value.indexOf(';'))});
+}
+function saveBook(book){
+  if(!validStoredBook(book))return Promise.reject(Error('Das Buchpaket enthält keine gültigen Seiten.'));
+  const stored={...book,pages:book.pages.map(binaryImage)};
+  if(typeof book.cover==='string'&&book.cover.startsWith('data:image/'))stored.cover=binaryImage(book.cover);
+  return bookStorage.save(stored);
+}
 $('deleteBook').onclick=()=>{if(active){setReaderMenu(false);askDelete(active.id)}};
 const settingsDialog=$('settingsDialog');
 // Some mobile keyboards reduce only the visual viewport. Keep dialog actions scrollable above them.
@@ -1864,11 +1897,20 @@ const OFFLINE_DB_NAMES=['storybook-production','storybook-test'];
 const LEGACY_OFFLINE_DB_NAMES=['MeinMaerchenregal_Buecher','MeinMaerchenregal_Buecher_Test'];
 let offlineRows=[],offlineSelected=new Set(),offlineBusy=false;
 function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':name===OFFLINE_DB_NAMES[1]?'Test':'Älterer Speicher: '+name}
-function offlineBytes(value){try{return new Blob([JSON.stringify(value)]).size}catch{return null}}
+function offlineBytes(value){
+  try{
+    let binary=0;
+    const metadata=JSON.stringify(value,(_key,item)=>{
+      if(item instanceof Blob){binary+=item.size;return null}
+      return item;
+    });
+    return binary+new Blob([metadata]).size;
+  }catch{return null}
+}
 function offlineFormat(bytes){return (bytes/1000000).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB'}
 function offlineNames(){return bookStorage.names()}
 function readOfflineRows(name){
-  return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!valid(v)}));
+  return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!validStoredBook(v)}));
 }
 function syncOfflineSelection(){
   const all=$('offlineSelectAll');all.checked=offlineRows.length>0&&offlineSelected.size===offlineRows.length;all.indeterminate=offlineSelected.size>0&&offlineSelected.size<offlineRows.length;all.disabled=offlineBusy||!offlineRows.length;
@@ -1929,7 +1971,7 @@ $('confirmDelete').onclick=async()=>{const id=pendingDeleteId;if(!id)return;cons
 async function restoreBooks(){
   try{
     const saved=await bookStorage.list();
-    for(let b of saved){try{add(b)}catch(e){console.warn('Ungültiges gespeichertes Buch',e)}}
+    for(const b of saved){try{add(await hydrateBook(b))}catch(e){console.warn('Ungültiges gespeichertes Buch',e)}}
     if(!saved.length)render();
   }catch(e){
     console.warn('IndexedDB nicht verfügbar:',e);
@@ -1971,9 +2013,8 @@ async function importZip(buffer,onProgress=()=>{}){
   for(let pageIndex=0;pageIndex<b.pages.length;pageIndex++){
     let name=b.pages[pageIndex],v=files[name];
     if(!v)throw Error('Fehlende Bilddatei: '+name);
-    let s='';
-    for(let i=0;i<v.length;i+=8192)s+=String.fromCharCode(...v.subarray(i,i+8192));
-    pages.push('data:image/jpeg;base64,'+btoa(s));
+    if(!v.length)throw Error('Leere Bilddatei: '+name);
+    pages.push(new Blob([v],{type:'image/jpeg'}));
     onProgress(pageIndex+1,b.pages.length);
     // Große Buchpakete stückweise verarbeiten, damit Spinner und Fortschritt sichtbar bleiben.
     if((pageIndex+1)%2===0||pageIndex===b.pages.length-1)await allowImportPaint();
@@ -2420,8 +2461,9 @@ async function downloadOnlineBook(entry,options={}){
     if(book.id!==entry.id)throw Error('Buch-ID stimmt nicht mit dem Katalog überein');
     book.status=entry.status??'released';
     book.catalogZipSha256=entry.zipSha256;
+    const readerBook=await hydrateBook(book);
     await saveBook(book);
-    add(book);renderOnlineCatalog();
+    add(readerBook);renderOnlineCatalog();
     $('importProgress').value=100;$('importPercent').textContent='100 %';
     $('importStatus').textContent='✓ Buch erfolgreich gespeichert.';
     const panel=$('importOverlay').querySelector('.import-panel');
