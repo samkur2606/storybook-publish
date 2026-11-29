@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.209"><meta name="storybook-build-commit" content="730511894c09e46c2e5623bfbfee6d8fda304a3c"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.210"><meta name="storybook-build-commit" content="f6648eceb3a807f1e479e6ef88909984b47d86fa"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1784,7 +1784,7 @@ const DB_NAME=APP_IS_TEST?'storybook-test':'storybook-production', DB_VERSION=1,
 // Central book persistence boundary. Connections are scoped to one operation.
 const bookStorage=(()=>{
   function owns(name){
-    return OFFLINE_DB_NAMES.includes(name)||/^MeinMaerchenregal_Buecher(?:_[A-Za-z0-9-]+)*$/.test(name);
+    return OFFLINE_DB_NAMES.includes(name);
   }
   function open(name,create){
     return new Promise((resolve,reject)=>{
@@ -1821,16 +1821,7 @@ const bookStorage=(()=>{
       });
     }finally{db.close()}
   }
-  async function names(){
-    const known=[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES];
-    try{
-      if(typeof indexedDB.databases==='function'){
-        const entries=await indexedDB.databases();
-        return {names:[...new Set([...OFFLINE_DB_NAMES,...entries.map(d=>d.name).filter(n=>typeof n==='string'&&owns(n))])],limited:false};
-      }
-    }catch{}
-    return {names:known,limited:true};
-  }
+  function names(){return [...OFFLINE_DB_NAMES]}
   function list(){
     return transaction(DB_NAME,'readonly',true,(store,set)=>{const req=store.getAll();req.onsuccess=()=>set(req.result)},[]);
   }
@@ -1916,37 +1907,8 @@ $('appEnvironment').addEventListener('toggle',event=>{
 });
 // Enumerate only app-owned book databases; never open unrelated browser stores.
 const OFFLINE_DB_NAMES=['storybook-production','storybook-test'];
-const LEGACY_OFFLINE_DB_NAMES=['MeinMaerchenregal_Buecher','MeinMaerchenregal_Buecher_Test'];
-const LEGACY_ACTIVATION_DB_NAME='storybook.app.test-code';
-// Only exact, retired database names may be automatically removed.
-// The old Production app still needs its books and activation storage during Test.
-const retiredDatabaseNames=APP_IS_TEST?[LEGACY_OFFLINE_DB_NAMES[1]]:[LEGACY_OFFLINE_DB_NAMES[0],LEGACY_ACTIVATION_DB_NAME];
-const retiredDatabaseStatus=new Map();
-const retiredDatabaseRequests=new Set();
-function cleanupRetiredDatabases(){
-  if(!('indexedDB' in window))return;
-  for(const name of retiredDatabaseNames){
-    if(retiredDatabaseRequests.has(name)||retiredDatabaseStatus.get(name)==='removed')continue;
-    retiredDatabaseRequests.add(name);
-    retiredDatabaseStatus.set(name,'pending');
-    try{
-      const request=indexedDB.deleteDatabase(name);
-      request.onblocked=()=>retiredDatabaseStatus.set(name,'blocked');
-      request.onsuccess=()=>{retiredDatabaseRequests.delete(name);retiredDatabaseStatus.set(name,'removed')};
-      request.onerror=()=>{retiredDatabaseRequests.delete(name);retiredDatabaseStatus.set(name,'failed')};
-    }catch(error){retiredDatabaseRequests.delete(name);retiredDatabaseStatus.set(name,'failed')}
-  }
-}
-function retiredDatabaseFeedback(){
-  const blocked=[...retiredDatabaseStatus].filter(([,state])=>state==='blocked').map(([name])=>name);
-  const failed=[...retiredDatabaseStatus].filter(([,state])=>state==='failed').map(([name])=>name);
-  return [
-    blocked.length?'Alter Speicher blockiert: '+blocked.join(', ')+'. Schließe andere App-Fenster und aktualisiere die Übersicht.':'',
-    failed.length?'Alter Speicher konnte nicht entfernt werden: '+failed.join(', ')+'.':''
-  ].filter(Boolean);
-}
 let offlineRows=[],offlineSelected=new Set(),offlineBusy=false;
-function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':name===OFFLINE_DB_NAMES[1]?'Test':'Älterer Speicher: '+name}
+function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':'Test'}
 function offlineBytes(value){
   try{
     let binary=0;
@@ -1990,14 +1952,14 @@ function renderOfflineRows(){
   syncOfflineSelection();
 }
 async function refreshOffline(message=''){
-  if(offlineBusy)return;cleanupRetiredDatabases();offlineBusy=true;offlineRows=[];offlineSelected.clear();
+  if(offlineBusy)return;offlineBusy=true;offlineRows=[];offlineSelected.clear();
   $('offlineResults').hidden=true;$('offlineLoading').hidden=false;renderOfflineRows();
   // Let the loading state paint before cursor reads and size estimation.
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   const errors=[];
-  try{const {names,limited}=await offlineNames();for(const name of names){try{offlineRows.push(...await readOfflineRows(name))}catch(e){errors.push(offlineMode(name)+': '+e.message)}}if(limited)errors.push('Dieser Browser erlaubt nur die Prüfung bekannter Speicher.')}
+  try{for(const name of offlineNames()){try{offlineRows.push(...await readOfflineRows(name))}catch(e){errors.push(offlineMode(name)+': '+e.message)}}}
   catch(e){errors.push(e.message)}
-  finally{offlineBusy=false;renderOfflineRows();$('offlineFeedback').textContent=[message,...errors,...retiredDatabaseFeedback()].filter(Boolean).join(' ');$('offlineLoading').hidden=true;$('offlineResults').hidden=false}
+  finally{offlineBusy=false;renderOfflineRows();$('offlineFeedback').textContent=[message,...errors].filter(Boolean).join(' ');$('offlineLoading').hidden=true;$('offlineResults').hidden=false}
 }
 $('offlineSettings').addEventListener('toggle',()=>{if($('offlineSettings').open&&settingsDialog.open)refreshOffline()});
 $('offlineRefresh').onclick=()=>refreshOffline();
@@ -2538,7 +2500,6 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
   addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(registration=>registration.update()).catch(e=>console.warn('Offline-App nicht verfügbar:',e)));
 }
 
-cleanupRetiredDatabases();
 Promise.all([restoreBooks(),loadOnlineCatalog()]).then(()=>{
   startupReady=true;
   render();
