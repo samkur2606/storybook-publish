@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0-test.260"><meta name="storybook-build-commit" content="a0e137d752c74c8a3dc1a180dbba1a970cf93203"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0-test.261"><meta name="storybook-build-commit" content="785a5ddc4fc1e74ba5a63d5d94c12b5cab232a5c"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -632,7 +632,7 @@ html.reader-active,body.reader-active{
 #settingsDialog .quick-action-options button:focus-visible{outline:2px solid #b17c3f;outline-offset:2px}
 #shelfLauncher{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #shelfDock{transform-origin:bottom right;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,transform .30s cubic-bezier(.22,.8,.25,1)}
-#shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:280px;height:68px;border-radius:16px;background:#fff8ed;border-color:#d8c4a5}
+#shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:min(872px,calc(100% - 28px));height:68px;border-radius:16px;background:#fff8ed;border-color:#d8c4a5}
 #shelfDock{transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,background-color .30s,border-color .30s}
 #shelfLauncher{left:auto;width:58px;transition:opacity .15s,transform .25s,background-color .30s,color .30s}
 #shelfLauncher[data-quick-pending="true"]{background:transparent;color:#624529;--launcher-icon-surface:#fff8ed}
@@ -1371,6 +1371,7 @@ async function switchAppMode(mode,animated=true){
 }
 $('quickAppMode').onclick=()=>{
   if(!isTestModeUnlocked()||shelfBusy||importingBooks||shelfSelecting||shelfPanel||active)return;
+  setShelfToolsOpen(false);
   switchAppMode(APP_IS_TEST?'production':'test');
 };
 addEventListener('pageshow',event=>{
@@ -1579,7 +1580,6 @@ shelfLauncher.addEventListener('pointerdown',event=>{
       cancelShelfHold();
       if(!shelfLauncherAvailable())return;
       if(effectiveShelfQuickAction()!==action||target.disabled||target.hidden){setShelfToolsOpen(true,true);return}
-      if(action==='sort'||action==='filter'||action==='selection')shelfToolsOpen=true;
       target.click();
     };
     shelfHoldTimer=setTimeout(execute,matchMedia('(prefers-reduced-motion: reduce)').matches?0:SHELF_CONFIRM_MS);
@@ -1605,17 +1605,17 @@ syncQuickActionSettings();
 $('shelfToolsClose').onclick=()=>setShelfToolsOpen(false,true);
 document.addEventListener('pointerdown',event=>{if(shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!$('shelfDock').contains(event.target))setShelfToolsOpen(false)});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')cancelShelfHold(true);if(event.key==='Escape'&&shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!document.querySelector('dialog[open]')){event.preventDefault();setShelfToolsOpen(false,true)}});
-function endShelfSelection(){if(shelfBusy||importingBooks)return;shelfSelecting=false;shelfSelected.clear();$('shelfFeedback').textContent='';render()}
+function endShelfSelection(){if(shelfBusy||importingBooks)return;shelfSelecting=false;shelfSelected.clear();shelfToolsOpen=false;$('shelfFeedback').textContent='';render();$('shelfLauncher').focus({preventScroll:true})}
 $('shelfToggle').onclick=()=>{if(shelfBusy||importingBooks)return;shelfPanel='';shelfSelecting=true;shelfSelected.clear();$('shelfFeedback').textContent='';render()};
 $('shelfClose').onclick=endShelfSelection;
 $('shelfFilter').onclick=()=>{shelfPanel='filter';syncShelfDock()};
 $('shelfSort').onclick=()=>{shelfPanel='sort';syncShelfDock()};
-$('shelfOptionsClose').onclick=()=>{shelfPanel='';syncShelfDock()};
+$('shelfOptionsClose').onclick=()=>{shelfPanel='';setShelfToolsOpen(false,true)};
 $('shelfOptions').addEventListener('click',event=>{
   const button=event.target.closest('button[data-filter],button[data-sort]');if(!button)return;
   if(button.dataset.filter)shelfFilterValue=button.dataset.filter;
   if(button.dataset.sort)shelfSortValue=button.dataset.sort;
-  shelfPanel='';animateShelfReorder();
+  shelfPanel='';shelfToolsOpen=false;animateShelfReorder();$('shelfLauncher').focus({preventScroll:true});
 });
 function motionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof Element.prototype.animate==='function'}
 function shelfCardMap(){return new Map([...$('books').querySelectorAll('.book')].map(card=>[card.dataset.bookId,card]))}
