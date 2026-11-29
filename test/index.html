@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.227"><meta name="storybook-build-commit" content="47033c5c4c867be10b48dc37f0ecf3ddea59f611"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.228"><meta name="storybook-build-commit" content="33deb5fae9f1b3a589a75f64532a4fba033a4b47"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1534,8 +1534,10 @@ function surpriseHighlightRoute(count,selectedIndex){
   if(count===1)return [0];
   const route=[];
   for(let step=0;step<5;step++){
-    const choices=Array.from({length:count},(_,i)=>i).filter(i=>i!==route[route.length-1]&&(step!==4||i!==selectedIndex));
-    route.push(choices[Math.floor(Math.random()*choices.length)]);
+    const choices=Array.from({length:count},(_,i)=>i).filter(i=>i!==route[route.length-1]);
+    if(step===4&&choices.includes(selectedIndex)&&choices.length===1)break;
+    const eligible=step===4?choices.filter(i=>i!==selectedIndex):choices;
+    route.push(eligible[Math.floor(Math.random()*eligible.length)]);
   }
   route.push(selectedIndex);
   return route;
