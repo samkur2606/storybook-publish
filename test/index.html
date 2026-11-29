@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.239"><meta name="storybook-build-commit" content="aa8d8aeed035b7aa1aec6589ceb9714343cda8f7"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.240"><meta name="storybook-build-commit" content="e6b1e76b7ad04324c570358978d33e705cc8576b"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1602,16 +1602,18 @@ async function revealSurprise(chosen,items){
     const neutral={transform:'scale(1)',opacity:1};
     const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.72});
     // One uninterrupted compositor-friendly timeline per cover. Each focus transition
-    // lasts 350 ms, followed by 300 ms of rest so each candidate can be perceived.
+    // lasts 350 ms; intermediate positions rest for 300 ms, the final one flows into the reveal.
     if(route.length){
       await Promise.all(images.map((image,i)=>{
         const frames=[{...neutral,offset:0,easing:'cubic-bezier(.4,0,.2,1)'}];
+        // Reserve complete intermediate beats; the final focus flows directly into the reveal.
+        const duration=(route.length-1)*650+350;
         route.forEach((index,step)=>{
           const state=focusStyle(i===index);
-          frames.push({...state,offset:(step+350/650)/route.length,easing:'linear'});
-          frames.push({...state,offset:(step+1)/route.length,easing:'cubic-bezier(.4,0,.2,1)'});
+          frames.push({...state,offset:(step*650+350)/duration,easing:'linear'});
+          if(step<route.length-1)frames.push({...state,offset:(step+1)*650/duration,easing:'cubic-bezier(.4,0,.2,1)'});
         });
-        return animate(image,frames,{duration:route.length*650,fill:'forwards'});
+        return animate(image,frames,{duration,fill:'forwards'});
       }));
     }
     if(cancelled||!dialog.open)return false;
