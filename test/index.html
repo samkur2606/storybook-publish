@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.216"><meta name="storybook-build-commit" content="da0965de935cceff837ae5540647d771c7d163f6"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.217"><meta name="storybook-build-commit" content="c72cbf4238dd5859ea88ad556fb5207abcb8f641"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -166,6 +166,7 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 .offline-spinner{width:23px;height:23px;flex:none;border-radius:50%;border:3px solid #e5d3bb;border-top-color:#896039;animation:import-spin .85s linear infinite}
 @media(prefers-reduced-motion:reduce){.offline-spinner{animation:none}}
 #offlineFeedback{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#offlineSettings .offline-books-heading{margin:16px 0 4px;font-size:15px;color:#503824;font-weight:650}
 #offlineList{display:grid;gap:12px;margin:12px 0}
 .offline-group{border:1px solid #dec9ae;border-radius:12px;padding:10px;min-width:0}
 .offline-choice{display:flex;gap:12px;align-items:center;min-height:44px;color:#503824;overflow-wrap:anywhere}
@@ -802,7 +803,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
       </div>
     </details>
     <details id="offlineSettings" class="settings-section" name="bookshelf-settings">
-      <summary><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>Offline-Bücher</span></summary>
+      <summary><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="12" width="18" height="8" rx="2"/><path d="m3.5 13 3-8h11l3 8M7 16h.01M10 16h.01"/></svg><span>Speicher</span></summary>
       <div class="settings-section-body">
         <div id="offlineLoading" role="status" aria-live="polite" hidden><span class="offline-spinner" aria-hidden="true"></span><span>Buchspeicher werden geprüft …</span></div>
         <div id="offlineResults" hidden>
@@ -819,6 +820,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
             <p><strong>Browser-Speicher:</strong> Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Das Kontingent ist kein garantierter freier Gerätespeicher. Andere Browserprofile und Websites sind nicht einsehbar.</p>
           </div>
         </div>
+        <h3 class="offline-books-heading">Offline-Bücher</h3>
         <label class="offline-choice"><input id="offlineSelectAll" type="checkbox" disabled> Alle auswählen</label>
         <div id="offlineList"></div>
         <p id="offlineFeedback" role="status" aria-live="polite"></p>
