@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.237"><meta name="storybook-build-commit" content="4219eb07f3cb3215f08517de03a7296c1d23b4d4"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.238"><meta name="storybook-build-commit" content="2a3d917f0a43498523bbb096dee354ab61765b37"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1582,32 +1582,32 @@ async function revealSurprise(chosen,items){
       slot.append(image);covers.append(slot);images.push(image);if(item===chosen)selectedImage=image;
     }
     dialog.showModal();
-    await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:420,delay:i*65,easing:'ease-out',fill:'both'})));
+    await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:500,delay:i*75,easing:'ease-out',fill:'both'})));
     if(cancelled||!dialog.open)return false;
     const route=surpriseHighlightRoute(images.length,images.indexOf(selectedImage));
     const neutral={transform:'scale(1)',opacity:1};
     const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.72});
     // One uninterrupted compositor-friendly timeline per cover. Each focus transition
-    // uses most of its beat, with a brief settling period before the next focus.
+    // lasts 350 ms, followed by 300 ms of rest so each candidate can be perceived.
     if(route.length){
       await Promise.all(images.map((image,i)=>{
         const frames=[{...neutral,offset:0,easing:'cubic-bezier(.4,0,.2,1)'}];
         route.forEach((index,step)=>{
           const state=focusStyle(i===index);
-          frames.push({...state,offset:(step+.82)/route.length,easing:'linear'});
+          frames.push({...state,offset:(step+350/650)/route.length,easing:'linear'});
           frames.push({...state,offset:(step+1)/route.length,easing:'cubic-bezier(.4,0,.2,1)'});
         });
-        return animate(image,frames,{duration:route.length*360,fill:'forwards'});
+        return animate(image,frames,{duration:route.length*650,fill:'forwards'});
       }));
     }
     if(cancelled||!dialog.open)return false;
     selectedImage.classList.add('chosen');result.classList.add('revealed');
     await Promise.all([
-      animate(selectedImage,[route.length?focusStyle(true):neutral,{transform:'scale(1.26)',opacity:1}],{duration:550,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
-      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.48,transform:'scale(.88)'}],{duration:550,easing:'ease-in-out',fill:'forwards'}))
+      animate(selectedImage,[route.length?focusStyle(true):neutral,{transform:'scale(1.26)',opacity:1}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
+      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.48,transform:'scale(.88)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
     ]);
     if(cancelled||!dialog.open)return false;
-    await animate(title,[{opacity:1},{opacity:1}],{duration:800});
+    await animate(title,[{opacity:1},{opacity:1}],{duration:1000});
     if(cancelled||!dialog.open)return false;
     const rect=selectedImage.getBoundingClientRect();
     const blob=imageUrls.get(selectedImage)?.blob;
