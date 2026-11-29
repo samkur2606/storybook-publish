@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.3.0"><meta name="storybook-build-commit" content="e9bd498ff244d2668690befc31de94050c106d01"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0"><meta name="storybook-build-commit" content="dc03bcb1f9346e8c209ceca45b3b68c5e1bae033"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -621,14 +621,50 @@ html.reader-active,body.reader-active{
 @media(prefers-reduced-motion:reduce){#shelfTools #quickAppMode{transition:none}}
 #shelfTools #quickAppMode:focus-visible{outline:2px solid #b17c3f;outline-offset:-3px}
 @media(max-width:280px){#shelfTools{padding-inline:4px}#shelfTools button{max-width:44px}}
-#shelfLauncher{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:28px;background:transparent;color:#624529;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s;transform:scale(.8)}
+#shelfLauncher{touch-action:manipulation;position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:28px;background:transparent;color:#624529;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s;transform:scale(.8)}
+#settingsDialog .quick-action-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+#settingsDialog .quick-action-options button{--quick-action-surface:#fffaf2;display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:44px;padding:8px;border:1px solid #d4bc9e;border-radius:10px;background:var(--quick-action-surface);color:#624529;font-size:13px;text-align:left}
+#settingsDialog .quick-action-options .quick-action-icon{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settingsDialog .quick-action-options button span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:350px){#settingsDialog .quick-action-options{grid-template-columns:1fr}}
+#settingsDialog .quick-action-options button[hidden]{display:none}
+#settingsDialog .quick-action-options button[aria-pressed="true"]{--quick-action-surface:#795436;background:var(--quick-action-surface);color:#fff;border-color:#795436}
+#settingsDialog .quick-action-options button:focus-visible{outline:2px solid #b17c3f;outline-offset:2px}
+#shelfLauncher{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#shelfDock{transform-origin:bottom right;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,transform .30s cubic-bezier(.22,.8,.25,1)}
+#shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:min(872px,calc(100% - 28px));height:68px;border-radius:16px;background:#fff8ed;border-color:#d8c4a5}
+#shelfDock{transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,background-color .30s,border-color .30s}
+#shelfLauncher{left:auto;width:58px;transition:opacity .15s,transform .25s,background-color .30s,color .30s}
+#shelfLauncher[data-quick-pending="true"]{background:transparent;color:#624529;--launcher-icon-surface:#fff8ed}
+#shelfDock[data-holding="true"]:has(#shelfLauncher[data-quick-confirmed="true"]){background:#ecdbc1;border-color:#c4a37b;transition-duration:.30s,.30s,.30s,.10s,.10s}
+#shelfLauncher[data-quick-confirmed="true"]{--launcher-icon-surface:#ecdbc1}
+#shelfLauncher .quick-hold-symbol circle{fill:var(--launcher-icon-surface,#fff8ed);transition:fill .30s}
+#shelfQuickPreview{position:absolute;left:15px;right:82px;top:50%;pointer-events:none;color:#624529;opacity:0;transform:translate(8px,-50%);transition:opacity .14s,transform .22s cubic-bezier(.22,.8,.25,1);visibility:hidden}
+#shelfQuickPreview[data-visible="true"]{visibility:visible;opacity:1;transform:translate(0,-50%)}
+#shelfQuickPreview .quick-preview-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;line-height:1.3}
+#shelfQuickPreview .quick-preview-row svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;--quick-action-surface:#fff8ed}
+#shelfQuickPreview .quick-preview-row span{min-width:0;overflow-wrap:anywhere}
+#shelfQuickPreview .quick-preview-track{height:3px;margin-top:8px;border-radius:3px;background:#e5d6c1;overflow:hidden}
+#shelfQuickPreview .quick-preview-progress{height:100%;background:#795436;transform:scaleX(0);transform-origin:left;border-radius:3px}
+#shelfQuickPreview[data-visible="true"] .quick-preview-progress{animation:quickPreviewProgress 700ms linear forwards}
+#shelfQuickPreview[data-confirmed="true"] .quick-preview-progress{animation:none;transform:scaleX(1)}
+@keyframes quickPreviewProgress{to{transform:scaleX(1)}}
+#shelfQuickPreview:not([data-visible="true"]){transition:opacity .14s,transform .22s,visibility 0s .22s}
+@media(max-width:350px){#shelfQuickPreview{left:12px;right:76px}}
+@media(prefers-reduced-motion:reduce){#shelfQuickPreview{transition:none!important}#shelfQuickPreview[data-visible="true"] .quick-preview-progress{animation:none;transform:scaleX(1)}}
+#shelfLauncher .quick-hold-check{position:absolute;opacity:0;transform:scale(.82);transition:opacity .075s,transform .1s cubic-bezier(.22,.8,.25,1);pointer-events:none}
+#shelfLauncher .quick-hold-symbol{transition:opacity .075s}
+#shelfLauncher[data-quick-confirmed="true"] .quick-hold-symbol{opacity:0}
+#shelfLauncher[data-quick-confirmed="true"] .quick-hold-check{opacity:1;transform:scale(1)}
+@media(prefers-reduced-motion:reduce){#shelfLauncher .quick-hold-check,#shelfLauncher .quick-hold-symbol{transition:none}}
+@media(prefers-reduced-motion:reduce){#shelfDock[data-holding="true"]{transform:none!important}}
 #shelfLauncher svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #shelfDock[data-mode=""] #shelfLauncher,#shelfDock:not([data-mode]) #shelfLauncher{opacity:1;pointer-events:auto;transform:none}
 #shelfTools>#shelfToolsClose{grid-column:6}
 #shelfDock[data-quick-mode="true"] #shelfTools>#shelfToolsClose{grid-column:7}
 #shelfToolsClose svg{width:20px!important;height:20px!important}
 #shelfTools button:focus-visible,#shelfLauncher:focus-visible{outline:2px solid #b17c3f;outline-offset:-3px}
-#shelfLauncher:active{background:#ecdbc1}
+#shelfLauncher:active:not([data-quick-pending="true"]){background:#ecdbc1}
 @media(max-width:390px){
  #shelfDock[data-mode="tools"]{height:126px}
  #shelfDock[data-mode="tools"] #shelfTools{height:124px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
@@ -746,7 +782,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 
 <header><div class="header-title"><h1><img class="brand-icon" src="./icons/book.svg?v=cream-3" alt="" aria-hidden="true">Mein Bücherregal</h1><div id="testModeBadges" hidden><span class="test-badge">Testmodus</span><span class="test-badge" id="testBuildVersion" hidden></span><span class="test-badge" id="testCatalogBranch" hidden></span></div></div></header>
 <main class="library-loading"><div class="search-area"><div class="search-wrap"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.1"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Bücher suchen …" autocomplete="off" spellcheck="false" aria-label="Bücher nach Titel suchen"><button class="clear-search" id="clearSearch" aria-label="Suche löschen" title="Suche löschen" hidden>×</button></div><div id="shelfMetaRow" class="shelf-action-row"><div class="search-meta" id="searchMeta" aria-live="polite"></div></div></div><section id="shelfActions" aria-label="Bücher verwalten" hidden>
-  <div id="shelfDock" aria-label="Werkzeuge"><button id="shelfLauncher" type="button" aria-label="Werkzeuge öffnen" aria-expanded="false" aria-controls="shelfTools" title="Werkzeuge öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#fff8ed"/><circle cx="16" cy="12" r="2" fill="#fff8ed"/><circle cx="10" cy="18" r="2" fill="#fff8ed"/></svg></button>
+  <div id="shelfDock" aria-label="Werkzeuge"><div id="shelfQuickPreview" aria-hidden="true"><div class="quick-preview-row" id="shelfQuickPreviewRow"></div><div class="quick-preview-track"><div class="quick-preview-progress"></div></div></div><button id="shelfLauncher" type="button" aria-label="Werkzeuge öffnen" aria-expanded="false" aria-controls="shelfTools" title="Werkzeuge öffnen"><svg class="quick-hold-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#fff8ed"/><circle cx="16" cy="12" r="2" fill="#fff8ed"/><circle cx="10" cy="18" r="2" fill="#fff8ed"/></svg><svg class="quick-hold-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
   <div id="shelfTools" inert aria-hidden="true"><button type="button" id="surpriseBook" aria-label="Überraschungsbuch" title="Überraschungsbuch" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 7C8 5 5 5 2.5 6v14c3-1 6-1 8.5 1 3-2 6-2 9-1V12M11 7v14M18 2l1.5 3.5L23 7l-3.5 1.5L18 12l-1.5-3.5L13 7l3.5-1.5Z"/></svg><span class="shelf-tool-label" aria-hidden="true">Zufall</span></button><button type="button" id="shelfSort" aria-label="Sortieren" title="Sortieren" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></svg><span class="shelf-tool-label" aria-hidden="true">Sortieren</span></button><button type="button" id="shelfFilter" aria-label="Filtern" title="Filtern" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#fff8ed"/><circle cx="15" cy="17" r="2.5" fill="#fff8ed"/></svg><span class="shelf-tool-label" aria-hidden="true">Filter</span></button><button id="shelfToggle" type="button" aria-expanded="false" aria-controls="shelfSelection" aria-label="Bücher auswählen" title="Bücher auswählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4M11 6h10M3 12l2 2 4-4M11 12h10M3 18l2 2 4-4M11 18h10"/></svg><span class="shelf-tool-label" aria-hidden="true">Auswahl</span></button><button id="quickAppMode" type="button" hidden aria-label="Modus wechseln" title="Modus wechseln"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><span class="shelf-tool-label" aria-hidden="true">Modus</span></button><button id="settingsBtn" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 1-2h4l1 2 2 1 2 .2 2 3.5-1.2 1.8v2l1.2 1.8-2 3.5-2-.1-2 1-1 1.8h-4L9 20l-2-1-2 .1-2-3.5 1.2-1.8v-2L3 10l2-3.5L7 6z"/><circle cx="12" cy="12" r="3"/></svg><span class="shelf-tool-label" aria-hidden="true">App</span></button><button id="shelfToolsClose" type="button" aria-label="Werkzeuge schließen" title="Werkzeuge schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span class="shelf-tool-label" aria-hidden="true">Zu</span></button></div>
   <div id="shelfOptions" inert aria-hidden="true"><div class="shelf-action-row"><strong id="shelfOptionsHeading">Filter</strong><button id="shelfOptionsClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="shelfFilterOptions" role="group" aria-label="Bücher filtern"><button type="button" data-filter="all"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg><span>Alle Bücher</span></button><button type="button" data-filter="offline"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>Offline</span></button><button type="button" data-filter="online"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9Z"/></svg><span>Online</span></button><button type="button" data-filter="favorites"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.7 13.2C-0.1 8.4 6.7 1.5 12 7c5.3-5.5 12.1 1.4 7.3 6.2Z"/></svg><span>Favoriten</span></button></div><div id="shelfSortOptions" role="group" aria-label="Sortierung" hidden><button type="button" data-sort="az"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-3 3 3 3-3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel A–Z</span></button><button type="button" data-sort="za"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-13 3-3 3 3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel Z–A</span></button><button type="button" data-sort="short"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 6v12m-3-3 3 3 3-3"/></svg><span>Kürzeste Lesedauer</span></button><button type="button" data-sort="long"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 18V6m-3 3 3-3 3 3"/></svg><span>Längste Lesedauer</span></button><button type="button" data-sort="pagesAsc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 6v12m-3-3 3 3 3-3"/></svg><span>Wenigste Seiten</span></button><button type="button" data-sort="pagesDesc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 18V6m-3 3 3-3 3 3"/></svg><span>Meiste Seiten</span></button></div></div>
   <div id="shelfSelection" inert aria-hidden="true">
@@ -819,6 +855,23 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
           <button id="openTestCodeReveal" class="test-settings-link" type="button" hidden>Freischaltcode anzeigen</button>
           <button id="hideTestMode" class="test-settings-link" type="button">Testmodus auf diesem Gerät entfernen</button>
         </div>
+      </div>
+    </details>
+    <details id="interactionSettings" class="settings-section" name="bookshelf-settings">
+      <summary><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg><span>Bedienung</span></summary>
+      <div class="settings-section-body">
+        <label for="shelfQuickAction">Schnellfunktion per langem Drücken</label>
+        <div class="quick-action-options" id="shelfQuickAction" role="group" aria-label="Schnellfunktion per langem Drücken">
+          <button type="button" data-quick-action="none"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg><span>Keine</span></button>
+          <button type="button" data-quick-action="surprise"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 7C8 5 5 5 2.5 6v14c3-1 6-1 8.5 1 3-2 6-2 9-1V12M11 7v14M18 2l1.5 3.5L23 7l-3.5 1.5L18 12l-1.5-3.5L13 7l3.5-1.5Z"/></svg><span>Überraschungsbuch</span></button>
+          <button type="button" data-quick-action="sort"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></svg><span>Sortieren</span></button>
+          <button type="button" data-quick-action="filter"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--quick-action-surface)"/><circle cx="15" cy="17" r="2.5" fill="var(--quick-action-surface)"/></svg><span>Filtern</span></button>
+          <button type="button" data-quick-action="selection"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4M11 6h10M3 12l2 2 4-4M11 12h10M3 18l2 2 4-4M11 18h10"/></svg><span>Bücher auswählen</span></button>
+          <button type="button" data-quick-action="settings"><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 1-2h4l1 2 2 1 2 .2 2 3.5-1.2 1.8v2l1.2 1.8-2 3.5-2-.1-2 1-1 1.8h-4L9 20l-2-1-2 .1-2-3.5 1.2-1.8v-2L3 10l2-3.5L7 6z"/><circle cx="12" cy="12" r="3"/></svg><span>Einstellungen</span></button>
+          <button type="button" data-quick-action="mode" hidden><svg class="quick-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><span>Modus wechseln</span></button>
+        </div>
+        <p class="github-token-hint">Halte den geschlossenen Werkzeug-Button kurz gedrückt, um die gewählte Funktion auszuführen. Ein kurzer Tipp öffnet sofort die Werkzeuge.</p>
+        <p id="quickActionFeedback" role="status" class="github-token-hint"></p>
       </div>
     </details>
     <details id="githubSettings" class="settings-section" name="bookshelf-settings">
@@ -1318,6 +1371,7 @@ async function switchAppMode(mode,animated=true){
 }
 $('quickAppMode').onclick=()=>{
   if(!isTestModeUnlocked()||shelfBusy||importingBooks||shelfSelecting||shelfPanel||active)return;
+  setShelfToolsOpen(false);
   switchAppMode(APP_IS_TEST?'production':'test');
 };
 addEventListener('pageshow',event=>{
@@ -1459,21 +1513,109 @@ function syncShelfDock(){
   if(previous&&mode==='tools'&&previous!=='tools')$(previous==='selection'?'shelfToggle':previous==='filter'?'shelfFilter':previous==='sort'?'shelfSort':'shelfToolsClose').focus({preventScroll:true});
 }
 function setShelfToolsOpen(open,restoreFocus=false){shelfToolsOpen=open;syncShelfDock();if(restoreFocus)$(open?'shelfToolsClose':'shelfLauncher').focus({preventScroll:true})}
-$('shelfLauncher').onclick=()=>setShelfToolsOpen(true,true);
+const SHELF_QUICK_ACTION_KEY='storybook.app.quick-action.v1.'+(APP_IS_TEST?'test':'production');
+const SHELF_QUICK_ACTION_IDS={surprise:'surpriseBook',sort:'shelfSort',filter:'shelfFilter',selection:'shelfToggle',settings:'settingsBtn',mode:'quickAppMode'};
+const SHELF_HOLD_MS=700,SHELF_CONFIRM_MS=150;
+let shelfQuickAction='none',shelfHoldTimer=null,shelfHoldPointer=null,shelfHoldStart=null,shelfSuppressClick=false,shelfConfirming=false;
+try{const saved=localStorage.getItem(SHELF_QUICK_ACTION_KEY);if(Object.hasOwn(SHELF_QUICK_ACTION_IDS,saved))shelfQuickAction=saved}catch(error){}
+function effectiveShelfQuickAction(){return shelfQuickAction==='mode'&&!isTestModeUnlocked()?'none':shelfQuickAction}
+function syncQuickActionSettings(){
+  const selected=effectiveShelfQuickAction();
+  for(const button of $('shelfQuickAction').querySelectorAll('[data-quick-action]')){
+    button.hidden=button.dataset.quickAction==='mode'&&!isTestModeUnlocked();
+    button.setAttribute('aria-pressed',String(button.dataset.quickAction===selected));
+  }
+}
+function showShelfQuickPreview(action){
+  const option=$('shelfQuickAction').querySelector('[data-quick-action="'+action+'"]');
+  if(!option)return;
+  const row=$('shelfQuickPreviewRow');
+  row.replaceChildren(option.querySelector('svg').cloneNode(true),option.querySelector('span').cloneNode(true));
+  $('shelfQuickPreview').dataset.visible='true';
+}
+function confirmShelfQuickPreview(){
+  const preview=$('shelfQuickPreview');
+  preview.dataset.confirmed='true';
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');path.setAttribute('d','m5 12 4 4L19 6');svg.append(path);
+  const old=$('shelfQuickPreviewRow').querySelector('svg');if(old)old.replaceWith(svg);
+}
+function cancelShelfHold(suppress=false){
+  if(shelfHoldTimer!==null)clearTimeout(shelfHoldTimer);
+  shelfHoldTimer=null;
+  if(suppress&&shelfHoldPointer!==null)shelfSuppressClick=true;
+  shelfHoldPointer=null;shelfHoldStart=null;shelfConfirming=false;
+  delete $('shelfLauncher').dataset.quickConfirmed;
+  delete $('shelfLauncher').dataset.quickPending;
+  delete $('shelfDock').dataset.holding;
+  delete $('shelfQuickPreview').dataset.visible;
+  delete $('shelfQuickPreview').dataset.confirmed;
+}
+function shelfLauncherAvailable(){return !$('shelfLauncher').inert&&!active&&!readerClosing&&!surpriseBusy&&!modeSwitchPending&&!shelfBusy&&!importingBooks&&!document.querySelector('dialog[open]')}
+$('shelfQuickAction').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-quick-action]');if(!button||button.hidden)return;
+  const value=button.dataset.quickAction;
+  try{localStorage.setItem(SHELF_QUICK_ACTION_KEY,value);shelfQuickAction=value;cancelShelfHold(true);syncQuickActionSettings();$('quickActionFeedback').textContent='Gespeichert.'}
+  catch(error){$('quickActionFeedback').textContent='Die Einstellung konnte nicht gespeichert werden.'}
+});
+const shelfLauncher=$('shelfLauncher');
+shelfLauncher.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0||shelfConfirming)return;
+  cancelShelfHold();shelfSuppressClick=false;
+  if(!shelfLauncherAvailable()||effectiveShelfQuickAction()==='none')return;
+  shelfHoldPointer=event.pointerId;shelfHoldStart={x:event.clientX,y:event.clientY};
+  shelfLauncher.dataset.quickPending='true';
+  $('shelfDock').dataset.holding='true';
+  showShelfQuickPreview(effectiveShelfQuickAction());
+  shelfHoldTimer=setTimeout(()=>{
+    const action=effectiveShelfQuickAction();
+    const target=$(SHELF_QUICK_ACTION_IDS[action]);
+    if(!shelfLauncherAvailable()||!target||target.disabled||target.hidden){cancelShelfHold(true);if(shelfLauncherAvailable())setShelfToolsOpen(true,true);return}
+    // Commit the hold at the threshold; releasing now must not cancel or duplicate the action.
+    shelfSuppressClick=true;shelfConfirming=true;shelfHoldPointer=null;shelfHoldStart=null;
+    shelfLauncher.dataset.quickConfirmed='true';
+    confirmShelfQuickPreview();
+    try{if(navigator.vibrate)navigator.vibrate(15)}catch(error){}
+    const execute=()=>{
+      cancelShelfHold();
+      if(!shelfLauncherAvailable())return;
+      if(effectiveShelfQuickAction()!==action||target.disabled||target.hidden){setShelfToolsOpen(true,true);return}
+      target.click();
+    };
+    shelfHoldTimer=setTimeout(execute,matchMedia('(prefers-reduced-motion: reduce)').matches?0:SHELF_CONFIRM_MS);
+  },SHELF_HOLD_MS);
+});
+document.addEventListener('pointermove',event=>{
+  if(event.pointerId!==shelfHoldPointer||!shelfHoldStart)return;
+  const rect=shelfLauncher.getBoundingClientRect();
+  if(Math.hypot(event.clientX-shelfHoldStart.x,event.clientY-shelfHoldStart.y)>12||event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)cancelShelfHold(true);
+});
+document.addEventListener('pointerup',event=>{if(event.pointerId===shelfHoldPointer)cancelShelfHold()});
+document.addEventListener('pointercancel',event=>{if(event.pointerId===shelfHoldPointer)cancelShelfHold(true)});
+shelfLauncher.addEventListener('contextmenu',event=>{if(effectiveShelfQuickAction()!=='none')event.preventDefault()});
+shelfLauncher.onclick=event=>{
+  if(shelfConfirming||(event.detail!==0&&shelfSuppressClick)){event.preventDefault();return}
+  cancelShelfHold();
+  if(shelfLauncherAvailable())setShelfToolsOpen(true,true);
+};
+document.addEventListener('pointerdown',event=>{if((shelfHoldPointer!==null||shelfConfirming)&&!shelfLauncher.contains(event.target))cancelShelfHold(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelShelfHold(true)});
+window.addEventListener('pagehide',()=>cancelShelfHold(true));
+syncQuickActionSettings();
 $('shelfToolsClose').onclick=()=>setShelfToolsOpen(false,true);
 document.addEventListener('pointerdown',event=>{if(shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!$('shelfDock').contains(event.target))setShelfToolsOpen(false)});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!document.querySelector('dialog[open]')){event.preventDefault();setShelfToolsOpen(false,true)}});
-function endShelfSelection(){if(shelfBusy||importingBooks)return;shelfSelecting=false;shelfSelected.clear();$('shelfFeedback').textContent='';render()}
+document.addEventListener('keydown',event=>{if(event.key==='Escape')cancelShelfHold(true);if(event.key==='Escape'&&shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!document.querySelector('dialog[open]')){event.preventDefault();setShelfToolsOpen(false,true)}});
+function endShelfSelection(){if(shelfBusy||importingBooks)return;shelfSelecting=false;shelfSelected.clear();shelfToolsOpen=false;$('shelfFeedback').textContent='';render();$('shelfLauncher').focus({preventScroll:true})}
 $('shelfToggle').onclick=()=>{if(shelfBusy||importingBooks)return;shelfPanel='';shelfSelecting=true;shelfSelected.clear();$('shelfFeedback').textContent='';render()};
 $('shelfClose').onclick=endShelfSelection;
 $('shelfFilter').onclick=()=>{shelfPanel='filter';syncShelfDock()};
 $('shelfSort').onclick=()=>{shelfPanel='sort';syncShelfDock()};
-$('shelfOptionsClose').onclick=()=>{shelfPanel='';syncShelfDock()};
+$('shelfOptionsClose').onclick=()=>{shelfPanel='';setShelfToolsOpen(false,true)};
 $('shelfOptions').addEventListener('click',event=>{
   const button=event.target.closest('button[data-filter],button[data-sort]');if(!button)return;
   if(button.dataset.filter)shelfFilterValue=button.dataset.filter;
   if(button.dataset.sort)shelfSortValue=button.dataset.sort;
-  shelfPanel='';animateShelfReorder();
+  shelfPanel='';shelfToolsOpen=false;animateShelfReorder();$('shelfLauncher').focus({preventScroll:true});
 });
 function motionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof Element.prototype.animate==='function'}
 function shelfCardMap(){return new Map([...$('books').querySelectorAll('.book')].map(card=>[card.dataset.bookId,card]))}
@@ -2145,6 +2287,7 @@ if(window.visualViewport){
 }
 function openSettings(sectionId){
   if(settingsDialog.open)return;
+  cancelShelfHold(true);syncQuickActionSettings();$('quickActionFeedback').textContent='';
   settingsDialog.classList.remove('settings-leaving');
   for(const section of settingsDialog.querySelectorAll('.settings-section'))section.open=section.id===sectionId;
   settingsDialog.showModal();
