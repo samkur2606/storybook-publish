@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.212"><meta name="storybook-build-commit" content="50201a5906d1285d3b046b39799a0ce98ff53b22"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.213"><meta name="storybook-build-commit" content="1a6b847ebcbe907581175b3a11d8c4cef90f69d4"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -153,11 +153,18 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 #offlineSettings .storage-origin progress{width:100%;height:8px;accent-color:#795436}
 #offlineSettings .storage-origin progress[hidden]{display:none}
 #offlineSettings .storage-origin p{margin:0}
+#offlineSettings .storage-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+#offlineSettings .storage-info{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:1px solid #dec9ae;border-radius:50%;background:#fffaf1;color:#795436}
+#offlineSettings .storage-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#offlineSettings .storage-help{font-size:13px;line-height:1.5;margin:6px 0 0;padding:10px 12px;border:1px solid #dec9ae;border-radius:10px;background:#fffaf1;color:#503824}
+#offlineSettings .storage-help p+p{margin-top:8px}
+#offlineSettings .storage-help[hidden]{display:none}
+#offlineFeedback:empty{display:none}
 #offlineLoading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;color:#795436;font-size:14px}
 #offlineLoading[hidden],#offlineResults[hidden]{display:none}
 .offline-spinner{width:23px;height:23px;flex:none;border-radius:50%;border:3px solid #e5d3bb;border-top-color:#896039;animation:import-spin .85s linear infinite}
 @media(prefers-reduced-motion:reduce){.offline-spinner{animation:none}}
-#offlineSettings .offline-hint,#offlineFeedback{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#offlineFeedback{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 #offlineList{display:grid;gap:12px;margin:12px 0}
 .offline-group{border:1px solid #dec9ae;border-radius:12px;padding:10px;min-width:0}
 .offline-choice{display:flex;gap:12px;align-items:center;min-height:44px;color:#503824;overflow-wrap:anywhere}
@@ -167,7 +174,6 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 .offline-group .offline-choice+.offline-choice{border-top:1px solid #eadbc7}
 #offlineSettings button{width:100%;min-height:46px;border-radius:12px;font-weight:650;margin-top:8px}
 #offlineSettings .offline-delete{background:#795436;color:white;border:1px solid #795436}
-#offlineSettings .offline-refresh{background:#fffaf1;color:#503824;border:1px solid #dec9ae}
 #offlineSettings button:disabled{opacity:.5}
 /* Shelf selection is opt-in; normal reading cards remain unchanged. */
 #shelfActions{display:grid;gap:8px;margin:0}
@@ -802,18 +808,19 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
         <div class="offline-total"><small>Gespeicherte Bücher</small><strong id="offlineSize">–</strong><span id="offlineCount"></span>
           <dl class="storage-breakdown"><dt>Produktion</dt><dd id="offlineProductionSize">–</dd><dt>Test</dt><dd id="offlineTestSize">–</dd></dl>
         </div>
-        <p class="offline-hint">Geschätzte Größe der Bücher in den aktuellen Datenbanken, ohne Datenbank-Overhead. Andere Domains und Browserprofile sind nicht zugänglich.</p>
         <div class="storage-origin">
-          <strong>Browser-Speicher</strong>
-          <dl class="storage-breakdown"><dt>Belegt (gesamte Website)</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
+          <div class="storage-heading"><strong>Browser-Speicher</strong><button id="storageInfo" class="storage-info" type="button" aria-label="Informationen zur Speicherübersicht" aria-expanded="false" aria-controls="storageHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button></div>
+          <dl class="storage-breakdown"><dt>Belegt</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
           <progress id="storageUsageBar" max="100" value="0" aria-label="Anteil des belegten Speicherkontingents" hidden></progress>
-          <p class="offline-hint">Browser-Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Kein garantierter freier Gerätespeicher.</p>
+          <div id="storageHelp" class="storage-help" hidden>
+            <p><strong>Bücher:</strong> Geschätzte Datengröße der lokal gespeicherten Bücher, ohne Datenbank-Overhead. Gelöschte Bücher können erneut heruntergeladen werden.</p>
+            <p><strong>Browser-Speicher:</strong> Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Das Kontingent ist kein garantierter freier Gerätespeicher. Andere Browserprofile und Websites sind nicht einsehbar.</p>
+          </div>
         </div>
         <label class="offline-choice"><input id="offlineSelectAll" type="checkbox" disabled> Alle auswählen</label>
         <div id="offlineList"></div>
         <p id="offlineFeedback" role="status" aria-live="polite"></p>
         <button id="offlineDelete" class="offline-delete" type="button" disabled>Auswahl löschen</button>
-        <button id="offlineRefresh" class="offline-refresh" type="button">Aktualisieren</button>
         </div>
       </div>
     </details>
@@ -1904,6 +1911,7 @@ function openSettings(sectionId){
   settingsDialog.showModal();
   settingsDialog.scrollTop=0;
   if(sectionId==='githubSettings')syncCredentialButtons();
+  if(sectionId==='offlineSettings')refreshOffline();
   if(sectionId)$(sectionId).querySelector('summary').focus({preventScroll:true});
 }
 $('settingsBtn').onclick=()=>openSettings();
@@ -1967,7 +1975,6 @@ function readOfflineRows(name){
 function syncOfflineSelection(){
   const all=$('offlineSelectAll');all.checked=offlineRows.length>0&&offlineSelected.size===offlineRows.length;all.indeterminate=offlineSelected.size>0&&offlineSelected.size<offlineRows.length;all.disabled=offlineBusy||!offlineRows.length;
   $('offlineDelete').disabled=offlineBusy||!offlineSelected.size;$('offlineDelete').textContent=offlineSelected.size?offlineSelected.size+' Bücher löschen':'Auswahl löschen';
-  $('offlineRefresh').disabled=offlineBusy;
 }
 function renderOfflineRows(){
   const list=$('offlineList');list.replaceChildren();
@@ -2002,8 +2009,15 @@ async function refreshOffline(message=''){
   catch(e){errors.push(e.message)}
   finally{offlineBusy=false;renderOfflineRows();$('offlineFeedback').textContent=[message,...errors].filter(Boolean).join(' ');$('offlineLoading').hidden=true;$('offlineResults').hidden=false}
 }
-$('offlineSettings').addEventListener('toggle',()=>{if($('offlineSettings').open&&settingsDialog.open)refreshOffline()});
-$('offlineRefresh').onclick=()=>refreshOffline();
+$('offlineSettings').addEventListener('toggle',()=>{
+  if($('offlineSettings').open&&settingsDialog.open)refreshOffline();
+  else{$('storageHelp').hidden=true;$('storageInfo').setAttribute('aria-expanded','false')}
+});
+$('storageInfo').onclick=()=>{
+  const button=$('storageInfo'),help=$('storageHelp');
+  help.hidden=!help.hidden;
+  button.setAttribute('aria-expanded',String(!help.hidden));
+};
 $('offlineSelectAll').onchange=()=>{offlineSelected=new Set($('offlineSelectAll').checked?offlineRows:[]);renderOfflineRows()};
 function removeOfflineRows(name,rows){return bookStorage.remove(name,rows.map(row=>row.key))}
 $('offlineDelete').onclick=async()=>{
