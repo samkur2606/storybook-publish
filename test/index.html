@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.214"><meta name="storybook-build-commit" content="99586a83b9a713df3dd0571303da161ef572700e"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.215"><meta name="storybook-build-commit" content="eb422aa5aa414fe7b923725b45283bd564a999d7"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1416,7 +1416,7 @@ function motionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').
 function shelfCardMap(){return new Map([...$('books').querySelectorAll('.book')].map(card=>[card.dataset.bookId,card]))}
 function animateShelfReorder(){
   if(!motionAllowed()){render();return}
-  const before=new Map([...shelfCardMap()].map(([id,card])=>[id,{rect:card.getBoundingClientRect(),clone:card.cloneNode(true)}]));
+  const before=new Map([...shelfCardMap()].map(([id,card])=>[id,{rect:card.getBoundingClientRect(),clone:card.cloneNode(true),imageBlobs:[...card.querySelectorAll('img')].map(img=>imageUrls.get(img)?.blob)}]));
   render();
   const after=shelfCardMap();
   for(const [id,card] of after){
@@ -1424,7 +1424,8 @@ function animateShelfReorder(){
     if(old){const x=old.rect.left-rect.left,y=old.rect.top-rect.top;if(x||y)card.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}
     else card.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
   }
-  for(const [id,{rect,clone}] of before)if(!after.has(id)&&rect.bottom>0&&rect.top<innerHeight){
+  for(const [id,{rect,clone,imageBlobs}] of before)if(!after.has(id)&&rect.bottom>0&&rect.top<innerHeight){
+    [...clone.querySelectorAll('img')].forEach((img,index)=>{if(imageBlobs[index])setBlobImage(img,imageBlobs[index])});
     clone.removeAttribute('id');clone.setAttribute('aria-hidden','true');clone.inert=true;
     Object.assign(clone.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',zIndex:'4',pointerEvents:'none'});
     document.body.append(clone);
@@ -1870,7 +1871,6 @@ const bookStorage=(()=>{
 })();
 // Persist and render binary images; convert to Data URIs only for self-contained exports.
 function isStoredImage(value){return value instanceof Blob&&value.size>0&&/^image\//.test(value.type)}
-function validStoredBook(book){return valid(book)}
 function imageDataUri(value){
   if(typeof value==='string')return Promise.resolve(value);
   return new Promise((resolve,reject)=>{
@@ -1971,7 +1971,7 @@ async function refreshBrowserStorage(){
 }
 function offlineNames(){return bookStorage.names()}
 function readOfflineRows(name){
-  return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!validStoredBook(v)}));
+  return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!valid(v)}));
 }
 function syncOfflineSelection(){
   const all=$('offlineSelectAll');all.checked=offlineRows.length>0&&offlineSelected.size===offlineRows.length;all.indeterminate=offlineSelected.size>0&&offlineSelected.size<offlineRows.length;all.disabled=offlineBusy||!offlineRows.length;
@@ -2074,22 +2074,24 @@ async function exportZip(){
 // Yield between large image and chunk batches so the progress UI can repaint.
 function allowImportPaint(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function importZip(buffer,onProgress=()=>{}){
-  let view=new DataView(buffer),bytes=new Uint8Array(buffer),files={};
+  let view=new DataView(buffer),bytes=new Uint8Array(buffer),files=Object.create(null);
   let offset=0;
   while(offset+30<=bytes.length&&view.getUint32(offset,true)===0x04034b50){
     let method=view.getUint16(offset+8,true),size=view.getUint32(offset+18,true),nl=view.getUint16(offset+26,true),el=view.getUint16(offset+28,true),name=new TextDecoder().decode(bytes.slice(offset+30,offset+30+nl)),start=offset+30+nl+el;
     if(method!==0)throw Error('Bitte ein mit dieser App exportiertes ZIP verwenden (ohne ZIP-Komprimierung).');
-    files[name]=bytes.slice(start,start+size);
+    if(start>bytes.length||size>bytes.length-start)throw Error('Unvollständiger ZIP-Eintrag.');
+    if(Object.hasOwn(files,name))throw Error('Doppelter ZIP-Eintrag: '+name);
+    files[name]=bytes.subarray(start,start+size);
     offset=start+size;
   }
   if(!files['book.json'])throw Error('book.json fehlt.');
   let b=JSON.parse(new TextDecoder().decode(files['book.json']));
-  if(!Array.isArray(b.pages)||!b.pages.length)throw Error('Keine gültige Seitenliste in book.json.');
+  if(!b||typeof b.title!=='string'||!b.title.trim()||!Array.isArray(b.pages)||!b.pages.length||!b.pages.every(name=>typeof name==='string'&&name.length>0))throw Error('Ungültige Buchdaten in book.json.');
   const pages=[];
   for(let pageIndex=0;pageIndex<b.pages.length;pageIndex++){
     let name=b.pages[pageIndex],v=files[name];
     if(!v)throw Error('Fehlende Bilddatei: '+name);
-    if(!v.length)throw Error('Leere Bilddatei: '+name);
+    if(v.length<3||v[0]!==0xff||v[1]!==0xd8||v[2]!==0xff)throw Error('Ungültige JPEG-Datei: '+name);
     pages.push(new Blob([v],{type:'image/jpeg'}));
     onProgress(pageIndex+1,b.pages.length);
     // Große Buchpakete stückweise verarbeiten, damit Spinner und Fortschritt sichtbar bleiben.
