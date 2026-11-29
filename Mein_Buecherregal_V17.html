@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.1.0"><meta name="storybook-build-commit" content="3897adc9d71131f70745230ebf8ca04940583310"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0"><meta name="storybook-build-commit" content="259436b7325a5f3c50c5a0ab00b37b6495323360"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -591,25 +591,26 @@ html.reader-active,body.reader-active{
 }
 
 /* Shared motion: keep the originating action and its expanded tools in one surface. */
-#shelfDock{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:210px;height:56px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s}
+#shelfDock{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:258px;height:56px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s}
 #shelfDock[data-mode="selection"],#shelfDock[data-mode="filter"],#shelfDock[data-mode="sort"]{width:min(872px,calc(100% - 28px));border-radius:16px}
 #shelfDock[data-mode="selection"]{height:122px}
-#shelfTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-items:center;height:54px;padding-inline:8px;gap:0;transition:opacity .14s,transform .2s}
-#shelfDock[data-quick-mode="true"] #shelfTools{grid-template-columns:repeat(5,minmax(0,1fr))}
+#shelfTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;height:54px;padding-inline:8px;gap:0;transition:opacity .14s,transform .2s}
+#shelfDock[data-quick-mode="true"] #shelfTools{grid-template-columns:repeat(6,minmax(0,1fr))}
 /* The divider occupies the boundary of the third grid slot, not a separate slot. */
-#shelfTools::after{content:"";grid-column:3;grid-row:1;justify-self:end;align-self:center;width:1px;height:22px;background:#d8c4a5;opacity:.8;transform:translateX(.5px);pointer-events:none}
+#shelfTools::after{content:"";grid-column:4;grid-row:1;justify-self:end;align-self:center;width:1px;height:22px;background:#d8c4a5;opacity:.8;transform:translateX(.5px);pointer-events:none}
 #shelfTools>button{grid-row:1}
-#shelfTools>#shelfSort{grid-column:1}
-#shelfTools>#shelfFilter{grid-column:2}
-#shelfTools>#shelfToggle{grid-column:3}
-#shelfTools>#quickAppMode{grid-column:4}
-#shelfTools>#settingsBtn{grid-column:4}
-#shelfDock[data-quick-mode="true"] #shelfTools>#settingsBtn{grid-column:5}
+#shelfTools>#surpriseBook{grid-column:1}
+#shelfTools>#shelfSort{grid-column:2}
+#shelfTools>#shelfFilter{grid-column:3}
+#shelfTools>#shelfToggle{grid-column:4}
+#shelfTools>#quickAppMode{grid-column:5}
+#shelfTools>#settingsBtn{grid-column:5}
+#shelfDock[data-quick-mode="true"] #shelfTools>#settingsBtn{grid-column:6}
 #shelfTools button,#shelfOptionsClose,#shelfSelection #shelfClose{display:grid;place-items:center;flex:none;width:48px;height:48px;min-height:44px;padding:0;border:0;background:transparent;border-radius:24px;color:#624529;box-shadow:none}
 #shelfTools button svg,#shelfOptionsClose svg,#shelfClose svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #shelfTools button:disabled{opacity:.4}
 #shelfTools .shelf-active-tool{background:#ecdbc1}
-#shelfDock[data-quick-mode="true"]:not([data-mode="selection"]):not([data-mode="filter"]):not([data-mode="sort"]){width:258px}
+#shelfDock[data-quick-mode="true"]:not([data-mode="selection"]):not([data-mode="filter"]):not([data-mode="sort"]){width:306px}
 #shelfTools #quickAppMode[hidden]{display:none}
 #shelfTools button{width:100%;max-width:48px;min-width:0}
 #shelfTools #quickAppMode{transition:background-color .15s ease,transform .15s ease}
@@ -699,12 +700,33 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
   #settingsDialog .settings-section>summary::after{transition:none!important}
   #settingsDialog .settings-section::details-content{transition:none!important}
 }
+#surpriseDialog{box-sizing:border-box;width:min(560px,92vw);max-width:92vw;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:clamp(16px,5vw,28px);border:1px solid #d4bc9e;border-radius:22px;background:#fff8ed;color:#503824;text-align:center;box-shadow:0 12px 40px #50382430;overflow:auto}
+#surpriseDialog::backdrop{background:#50382465;transition:background-color 600ms cubic-bezier(.25,.1,.25,1)}
+#surpriseDialog.surprise-handoff{overflow:visible;background:transparent;border-color:transparent;box-shadow:none}
+#surpriseDialog.surprise-handoff::backdrop{background:transparent}
+#surpriseDialog.surprise-handoff>.surprise-content{pointer-events:none}
+#surpriseDialog .surprise-content{display:flow-root}
+#surpriseHeading{font-size:clamp(20px,5.6vw,27px);margin:0 0 12px}
+#surpriseCovers{display:grid;grid-template-columns:repeat(var(--surprise-count,3),minmax(0,1fr));align-items:center;justify-items:center;gap:clamp(6px,1.8vw,12px);min-height:0;position:relative;isolation:isolate;width:100%;margin-inline:auto}
+#surpriseCovers[data-count="1"]{max-width:190px}
+#surpriseCovers[data-count="2"]{max-width:330px}
+.surprise-slot{display:grid;place-items:center;width:100%;aspect-ratio:9/19.5;min-width:0;position:relative}
+.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;transform-origin:center;box-shadow:0 3px 9px #50382426}
+.surprise-slot img.chosen{position:relative;z-index:1}
+#surpriseResult{display:grid;justify-items:center;align-items:center;margin-top:12px;min-height:0}
+#surpriseResult>*{grid-area:1/1}
+#surpriseOutcome{display:grid;justify-items:center;gap:6px;width:100%;visibility:hidden}
+#surpriseResult.revealed #surpriseOutcome{visibility:visible}
+#surpriseResult.revealed #surpriseSearching{visibility:hidden}
+#surpriseTitle{font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:0;line-height:1.3;overflow-wrap:anywhere}
+#surpriseHint,#surpriseSearching{font-size:14px;color:#795436;margin:0;line-height:1.4}
+@media (max-height:480px){#surpriseCovers{max-width:240px}#surpriseCovers[data-count="1"]{max-width:100px}#surpriseCovers[data-count="2"]{max-width:170px}#surpriseHeading{margin-bottom:10px}#surpriseResult{margin-top:10px}}
 </style></head><body>
 
 <header><div class="header-title"><h1><img class="brand-icon" src="./icons/book.svg?v=cream-3" alt="" aria-hidden="true">Mein Bücherregal</h1><div id="testModeBadges" hidden><span class="test-badge">Testmodus</span><span class="test-badge" id="testBuildVersion" hidden></span><span class="test-badge" id="testCatalogBranch" hidden></span></div></div></header>
 <main class="library-loading"><div class="search-area"><div class="search-wrap"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.1"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Bücher suchen …" autocomplete="off" spellcheck="false" aria-label="Bücher nach Titel suchen"><button class="clear-search" id="clearSearch" aria-label="Suche löschen" title="Suche löschen" hidden>×</button></div><div id="shelfMetaRow" class="shelf-action-row"><div class="search-meta" id="searchMeta" aria-live="polite"></div></div></div><section id="shelfActions" aria-label="Bücher verwalten" hidden>
   <div id="shelfDock" aria-label="Werkzeuge">
-  <div id="shelfTools"><button type="button" id="shelfSort" aria-label="Sortieren" title="Sortieren" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></svg></button><button type="button" id="shelfFilter" aria-label="Filtern" title="Filtern" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#fff8ed"/><circle cx="15" cy="17" r="2.5" fill="#fff8ed"/></svg></button><button id="shelfToggle" type="button" aria-expanded="false" aria-controls="shelfSelection" aria-label="Bücher auswählen" title="Bücher auswählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4M11 6h10M3 12l2 2 4-4M11 12h10M3 18l2 2 4-4M11 18h10"/></svg></button><button id="quickAppMode" type="button" hidden aria-label="Modus wechseln" title="Modus wechseln"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg></button><button id="settingsBtn" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 1-2h4l1 2 2 1 2 .2 2 3.5-1.2 1.8v2l1.2 1.8-2 3.5-2-.1-2 1-1 1.8h-4L9 20l-2-1-2 .1-2-3.5 1.2-1.8v-2L3 10l2-3.5L7 6z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div id="shelfTools"><button type="button" id="surpriseBook" aria-label="Überraschungsbuch" title="Überraschungsbuch" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 7C8 5 5 5 2.5 6v14c3-1 6-1 8.5 1 3-2 6-2 9-1V12M11 7v14M18 2l1.5 3.5L23 7l-3.5 1.5L18 12l-1.5-3.5L13 7l3.5-1.5Z"/></svg></button><button type="button" id="shelfSort" aria-label="Sortieren" title="Sortieren" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></svg></button><button type="button" id="shelfFilter" aria-label="Filtern" title="Filtern" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#fff8ed"/><circle cx="15" cy="17" r="2.5" fill="#fff8ed"/></svg></button><button id="shelfToggle" type="button" aria-expanded="false" aria-controls="shelfSelection" aria-label="Bücher auswählen" title="Bücher auswählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4M11 6h10M3 12l2 2 4-4M11 12h10M3 18l2 2 4-4M11 18h10"/></svg></button><button id="quickAppMode" type="button" hidden aria-label="Modus wechseln" title="Modus wechseln"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg></button><button id="settingsBtn" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 1-2h4l1 2 2 1 2 .2 2 3.5-1.2 1.8v2l1.2 1.8-2 3.5-2-.1-2 1-1 1.8h-4L9 20l-2-1-2 .1-2-3.5 1.2-1.8v-2L3 10l2-3.5L7 6z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div id="shelfOptions" inert aria-hidden="true"><div class="shelf-action-row"><strong id="shelfOptionsHeading">Filter</strong><button id="shelfOptionsClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="shelfFilterOptions" role="group" aria-label="Bücher filtern"><button type="button" data-filter="all"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg><span>Alle Bücher</span></button><button type="button" data-filter="offline"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>Offline</span></button><button type="button" data-filter="online"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9Z"/></svg><span>Online</span></button><button type="button" data-filter="favorites"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.7 13.2C-0.1 8.4 6.7 1.5 12 7c5.3-5.5 12.1 1.4 7.3 6.2Z"/></svg><span>Favoriten</span></button></div><div id="shelfSortOptions" role="group" aria-label="Sortierung" hidden><button type="button" data-sort="az"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-3 3 3 3-3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel A–Z</span></button><button type="button" data-sort="za"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-13 3-3 3 3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel Z–A</span></button><button type="button" data-sort="short"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 6v12m-3-3 3 3 3-3"/></svg><span>Kürzeste Lesedauer</span></button><button type="button" data-sort="long"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 18V6m-3 3 3-3 3 3"/></svg><span>Längste Lesedauer</span></button><button type="button" data-sort="pagesAsc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 6v12m-3-3 3 3 3-3"/></svg><span>Wenigste Seiten</span></button><button type="button" data-sort="pagesDesc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 18V6m-3 3 3-3 3 3"/></svg><span>Meiste Seiten</span></button></div></div>
   <div id="shelfSelection" inert aria-hidden="true">
     <div class="shelf-action-row"><label><input type="checkbox" id="shelfSelectAll"> Alle Bücher auswählen</label><span id="shelfSelectionCount" aria-live="polite"></span><button id="shelfClose" type="button" aria-label="Auswahl abbrechen" title="Auswahl abbrechen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -736,6 +758,11 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
     <div class="import-foot"><span>Bitte Fenster geöffnet lassen</span><span id="importPercent">0 %</span></div>
   </div>
 </div>
+<dialog id="surpriseDialog" aria-labelledby="surpriseHeading">
+  <div class="surprise-content"><h2 id="surpriseHeading">Unsere nächste Geschichte</h2>
+  <div id="surpriseCovers" aria-hidden="true"></div>
+  <div id="surpriseResult"><p id="surpriseSearching">Eine Geschichte wird entdeckt …</p><div id="surpriseOutcome"><p id="surpriseTitle"></p><p id="surpriseHint">Gleich beginnt unsere Geschichte …</p></div></div></div>
+</dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsHeading">
   <div class="settings-toolbar">
     <div class="settings-header">
@@ -1367,6 +1394,7 @@ function syncShelfActions(ordered){
   $('shelfActions').hidden=false;
   $('shelfToggle').disabled=!ordered.length||shelfBusy||importingBooks;
   $('quickAppMode').disabled=shelfBusy||importingBooks||modeSwitchPending;
+  syncSurpriseButton(ordered);
   syncShelfDock();
   $('shelfMetaRow').hidden=!ordered.length&&!shelfSelecting;
   $('shelfToggle').setAttribute('aria-expanded',String(shelfSelecting));
@@ -1381,6 +1409,7 @@ function syncShelfActions(ordered){
   $('shelfDeleteText').textContent='Löschen'+(deletions?' ('+deletions+')':'');
 }
 let shelfFilterValue='all',shelfSortValue='az',shelfPanel='';
+let surpriseBusy=false,surpriseSeen=new Set(),lastSurpriseId=null;
 function syncShelfDock(){
   const mode=shelfSelecting?'selection':shelfPanel;
   const dock=$('shelfDock'),previous=dock.dataset.mode||'';
@@ -1484,6 +1513,151 @@ $('shelfDelete').onclick=async()=>{
   try{for(const item of chosen){try{await deleteStoredBook(item.book.id);books=books.filter(b=>b.id!==item.book.id);shelfSelected.delete(item.book.id);succeeded++}catch(e){errors.push(item.book.title+': '+e.message)}}}
   finally{shelfBusy=false;$('shelfFeedback').textContent=succeeded+' lokale Bücher gelöscht.'+(errors.length?' Fehlgeschlagen: '+errors.join('; '):'');renderOnlineCatalog()}
 };
+function visibleShelfItems(items,query=$('search').value.trim().toLocaleLowerCase('de')){
+  return items.filter(item=>
+    (shelfFilterValue==='all'||(shelfFilterValue==='favorites'?favoriteIds.has(item.book.id):shelfFilterValue==='offline'?item.offline:!item.offline))&&
+    (item.book.title+' '+(item.book.subtitle||'')).toLocaleLowerCase('de').includes(query));
+}
+function surpriseCandidates(items=shelfItems()){
+  return visibleShelfItems(items).filter(item=>item.offline||(navigator.onLine!==false&&!!sessionToken));
+}
+function syncSurpriseButton(items){
+  $('surpriseBook').disabled=!startupReady||surpriseBusy||shelfBusy||importingBooks||modeSwitchPending||!surpriseCandidates(items).length;
+}
+function chooseSurprise(items){
+  let pool=items.filter(item=>!surpriseSeen.has(item.book.id));
+  if(!pool.length){for(const item of items)surpriseSeen.delete(item.book.id);pool=items.slice()}
+  if(pool.length>1)pool=pool.filter(item=>item.book.id!==lastSurpriseId);
+  else if(items.length>1&&pool[0].book.id===lastSurpriseId)pool=items.filter(item=>item.book.id!==lastSurpriseId);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function shuffleSurpriseItems(items){
+  const copy=items.slice();
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}
+  return copy;
+}
+function surpriseHighlightRoute(count,selectedIndex){
+  if(count===1)return [];
+  if(count===2)return [1-selectedIndex,selectedIndex];
+  const roll=Math.random();
+  // The first focus is not a switch; include it in the route length.
+  const length=roll<.3?4:roll<.7?5:6;
+  // Choose the visual length independently of the already selected book.
+  // Never revisit either of the last two covers, so all three get equal attention.
+  const routes=[];
+  function visit(route){
+    if(route.length===length){
+      if(route[route.length-1]===selectedIndex)routes.push(route);
+      return;
+    }
+    for(let i=0;i<count;i++){
+      if(i===route[route.length-1]||i===route[route.length-2])continue;
+      visit([...route,i]);
+    }
+  }
+  visit([]);
+  return routes[Math.floor(Math.random()*routes.length)];
+}
+function disposeSurpriseBridge(origin){
+  const bridge=origin?.bridge;if(!bridge)return;
+  origin.bridge=null;
+  for(const animation of bridge.animations)animation.cancel();
+  bridge.cover.remove();releaseBlobImage(bridge.cover);
+  bridge.selected.style.visibility='';
+  bridge.dialog.classList.remove('surprise-handoff');
+  if(bridge.dialog.open)bridge.dialog.close();
+  bridge.cleanup();
+}
+async function prepareSurpriseBridge(dialog,selected,rect,cleanup){
+  const cover=cloneBookImage(selected);cover.alt='';cover.setAttribute('aria-hidden','true');
+  Object.assign(cover.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',maxWidth:'none',maxHeight:'none',margin:'0',borderRadius:'6px',objectFit:'contain',pointerEvents:'none',zIndex:'950',willChange:'transform',transformOrigin:'top left',visibility:'hidden'});
+  dialog.append(cover);
+  if(typeof cover.decode==='function')await Promise.race([cover.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,150))]);
+  const preventCancel=event=>event.preventDefault();dialog.addEventListener('cancel',preventCancel);
+  return {dialog,cover,selected,cleanup:()=>{dialog.removeEventListener('cancel',preventCancel);cleanup()},animations:[]};
+}
+async function revealSurprise(chosen,items){
+  if(!motionAllowed())return true;
+  const dialog=$('surpriseDialog'),covers=$('surpriseCovers'),title=$('surpriseTitle'),result=$('surpriseResult');
+  const alternatives=shuffleSurpriseItems(items.filter(item=>item.book.id!==chosen.book.id)).slice(0,2);
+  const previews=shuffleSurpriseItems([chosen,...alternatives]);
+  const animations=[];
+  let selectedImage,cancelled=false,retained=false;
+  const cleanup=()=>{for(const animation of animations)animation.cancel();covers.replaceChildren();title.textContent='';result.classList.remove('revealed')};
+  const cancel=()=>{cancelled=true;for(const animation of animations)animation.cancel()};
+  const animate=(element,frames,options)=>{const animation=element.animate(frames,options);animations.push(animation);return animation.finished.catch(()=>{})};
+  dialog.addEventListener('cancel',cancel);
+  covers.replaceChildren();covers.dataset.count=String(previews.length);covers.style.setProperty('--surprise-count',String(previews.length));title.textContent=chosen.book.title;result.classList.remove('revealed');
+  try{
+    const images=[];
+    for(const item of previews){
+      const slot=document.createElement('span');slot.className='surprise-slot';
+      const image=document.createElement('img');image.alt='';
+      if(item.offline)setBlobImage(image,isStoredImage(item.book.cover)?item.book.cover:item.book.pages[0]);else image.src=item.book.coverDataUri;
+      slot.append(image);covers.append(slot);images.push(image);if(item===chosen)selectedImage=image;
+    }
+    dialog.showModal();
+    await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:500,delay:i*75,easing:'ease-out',fill:'both'})));
+    if(cancelled||!dialog.open)return false;
+    const route=surpriseHighlightRoute(images.length,images.indexOf(selectedImage));
+    const neutral={transform:'scale(1)',opacity:1};
+    const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.72});
+    // Only intermediate positions use the ordinary spotlight. The final movement
+    // starts from the previous complete beat and goes straight to the chosen state.
+    const intermediate=route.slice(0,-1);
+    if(intermediate.length){
+      // Share a single timing plan across every cover. Complete each movement,
+      // with a gently varied rest, before advancing to the next beat.
+      const rests=intermediate.map(()=>300+Math.floor(Math.random()*151));
+      const duration=rests.reduce((sum,rest)=>sum+350+rest,0);
+      await Promise.all(images.map((image,i)=>{
+        const frames=[{...neutral,offset:0,easing:'cubic-bezier(.4,0,.2,1)'}];
+        let elapsed=0;
+        intermediate.forEach((index,step)=>{
+          const state=focusStyle(i===index);
+          frames.push({...state,offset:(elapsed+350)/duration,easing:'linear'});
+          elapsed+=350+rests[step];
+          frames.push({...state,offset:elapsed/duration,easing:'cubic-bezier(.4,0,.2,1)'});
+        });
+        return animate(image,frames,{duration,fill:'forwards'});
+      }));
+    }
+    if(cancelled||!dialog.open)return false;
+    const previous=intermediate[intermediate.length-1];
+    selectedImage.classList.add('chosen');result.classList.add('revealed');
+    await Promise.all(images.map((image,i)=>animate(image,[
+      intermediate.length?focusStyle(i===previous):neutral,
+      image===selectedImage?{transform:'scale(1.26)',opacity:1}:{opacity:.48,transform:'scale(.88)'}
+    ],{duration:800,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'})));
+    if(cancelled||!dialog.open)return false;
+    await animate(title,[{opacity:1},{opacity:1}],{duration:1000});
+    if(cancelled||!dialog.open)return false;
+    const rect=selectedImage.getBoundingClientRect();
+    const blob=imageUrls.get(selectedImage)?.blob;
+    const src=blob?null:(selectedImage.currentSrc||selectedImage.src);
+    const origin={rect,blob,src};
+    if(chosen.offline&&!readerFullscreenPreferred)origin.bridge=await prepareSurpriseBridge(dialog,selectedImage,rect,cleanup);
+    if(cancelled||!dialog.open){disposeSurpriseBridge(origin);return false}
+    retained=!!origin.bridge;
+    return origin;
+  }finally{dialog.removeEventListener('cancel',cancel);if(!retained){if(dialog.open)dialog.close();cleanup()}}
+}
+$('surpriseBook').onclick=async()=>{
+  if(surpriseBusy||shelfBusy||importingBooks||modeSwitchPending||active||readerClosing||shelfSelecting||shelfPanel)return;
+  const items=surpriseCandidates();if(!items.length)return;
+  const chosen=chooseSurprise(items);surpriseBusy=true;syncSurpriseButton(items);
+  let origin;
+  try{
+    origin=await revealSurprise(chosen,items);if(!origin)return;
+    const current=surpriseCandidates().find(item=>item.book.id===chosen.book.id);
+    if(!current){$('shelfFeedback').textContent='Das ausgewählte Buch ist gerade nicht verfügbar.';return}
+    if(current.offline)openBook(current.book.id,origin===true?null:origin);else await downloadOnlineBook(current.book,{propagate:true,openOrigin:origin===true?null:origin});
+    if(active?.id===current.book.id){surpriseSeen.add(current.book.id);lastSurpriseId=current.book.id}
+  }catch(error){disposeSurpriseBridge(origin);$('shelfFeedback').textContent='Das Überraschungsbuch konnte nicht geöffnet werden.'}
+  finally{if(!active)disposeSurpriseBridge(origin);surpriseBusy=false;syncSurpriseButton(shelfItems())}
+};
+addEventListener('online',()=>{if(startupReady)syncSurpriseButton(shelfItems())});
+addEventListener('offline',()=>{if(startupReady)syncSurpriseButton(shelfItems())});
 function render(){
   if(!startupReady)return;
   const grid=$('books');
@@ -1494,9 +1668,7 @@ function render(){
   const ordered=shelfItems().sort(compareShelfItems);
   syncShelfActions(ordered);
   $('offlineAccessNotice').hidden=!!sessionToken||!books.length;
-  const visible=ordered.filter(item=>
-    (shelfFilterValue==='all'||(shelfFilterValue==='favorites'?favoriteIds.has(item.book.id):shelfFilterValue==='offline'?item.offline:!item.offline))&&
-    (item.book.title+' '+(item.book.subtitle||'')).toLocaleLowerCase('de').includes(query));
+  const visible=visibleShelfItems(ordered,query);
   if(shelfSelecting){const visibleIds=new Set(visible.map(item=>item.book.id));const hidden=[...shelfSelected].filter(id=>!visibleIds.has(id)).length;$('shelfSelectionCount').textContent=shelfSelected.size+' ausgewählt'+(hidden?' ('+hidden+' ausgeblendet)':'')}
   $('searchMeta').textContent=query||shelfFilterValue!=='all'
     ?visible.length+' von '+ordered.length+' Büchern gefunden'
@@ -1617,11 +1789,11 @@ function coverFlight(source,from,to){
   const animation=image.animate([{transform:'none',borderRadius:'6px'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+(to.width/from.width)+','+(to.height/from.height)+')',borderRadius:'0px'}],{duration:BOOK_CLOSE_DURATION,easing:BOOK_CLOSE_EASING,fill:'forwards'});
   return {image,animation};
 }
-function openBook(id){
-  if(readerClosing||active)return;
-  const cover=shelfCover(id),from=cover?.getBoundingClientRect();
+function openBook(id,origin=null){
+  if(readerClosing||active){disposeSurpriseBridge(origin);return}
+  const cover=shelfCover(id),from=origin?.rect||cover?.getBoundingClientRect();
   active=books.find(book=>book.id===id);
-  if(!active)return;
+  if(!active){disposeSurpriseBridge(origin);return}
   setReaderMenu(false);
   page=0;spreadMode=false;
   $('spread').setAttribute('aria-pressed','false');
@@ -1629,45 +1801,61 @@ function openBook(id){
   $('readerTitle').textContent=active.title;
   syncFavoriteButton();
   $('full').hidden=document.fullscreenEnabled===false||typeof $('reader').requestFullscreen!=='function';
-  syncReaderSystemBars();
+  const bridge=origin?.bridge;
+  if(!bridge)syncReaderSystemBars();
   showPage();
   history.pushState({reader:true},'','#lesen');
-  $('close').focus({preventScroll:true});
-  if(readerFullscreenPreferred&&!$('full').hidden){enterReaderFullscreen();return}
+  if(!bridge)$('close').focus({preventScroll:true});
+  if(readerFullscreenPreferred&&!$('full').hidden){disposeSurpriseBridge(origin);syncReaderSystemBars();enterReaderFullscreen();return}
   // Reverse the closing motion using the already-painted shelf cover.
   const reader=$('reader'),target=$('sheet').querySelector('img');
-  if(!motionAllowed()||!target)return;
-  const src=cover?.currentSrc||cover?.src;
+  if(!motionAllowed()||!target){disposeSurpriseBridge(origin);syncReaderSystemBars();return}
+  const src=origin?.blob||origin?.src||cover?.currentSrc||cover?.src;
   const bookAtOpen=active;
-  const fallback=()=>reader.animate([{opacity:0},{opacity:1}],{duration:240,easing:BOOK_OPEN_EASING});
+  const fallback=()=>{disposeSurpriseBridge(origin);syncReaderSystemBars();reader.animate([{opacity:0},{opacity:1}],{duration:240,easing:BOOK_OPEN_EASING})};
   if(!src||!from||!from.width||!from.height){fallback();return}
   // Compute the final 9:16 cover rectangle from the viewport, not an undecoded image.
   const bounds=$('sheet').getBoundingClientRect();
-  const ratio=cover.naturalWidth&&cover.naturalHeight?cover.naturalWidth/cover.naturalHeight:9/16;
+  const ratio=origin?9/16:cover?.naturalWidth&&cover?.naturalHeight?cover.naturalWidth/cover.naturalHeight:9/16;
   const width=Math.min(bounds.width,bounds.height*ratio),height=width/ratio;
   const left=bounds.left+(bounds.width-width)/2,top=bounds.top+(bounds.height-height)/2;
   const to={left,top,width,height,bottom:top+height};
   // Rasterize at the destination size; animate only composited transforms and opacity.
-  const layer=cloneBookImage(cover);
+  const layer=bridge?.cover||(origin?document.createElement('img'):cloneBookImage(cover));
+  if(origin&&!bridge){if(origin.blob)setBlobImage(layer,origin.blob);else if(origin.src)layer.src=origin.src;else copyBookImageSource(layer,cover)}
   layer.removeAttribute('loading');layer.removeAttribute('id');layer.alt='';layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'fixed',left:left+'px',top:top+'px',width:width+'px',height:height+'px',maxWidth:'none',maxHeight:'none',objectFit:'contain',pointerEvents:'none',zIndex:'950',transformOrigin:'top left',willChange:'transform',borderRadius:'0',margin:'0'});
   const initial='translate3d('+(from.left-left)+'px,'+(from.top-top)+'px,0) scale('+(from.width/width)+','+(from.height/height)+')';
   if(!width||!height||from.bottom<=0||from.top>=innerHeight){releaseBlobImage(layer);fallback();return}
   layer.style.transform=initial;
   target.style.visibility='hidden';reader.style.opacity='0';
-  document.body.append(layer);
-  const clear=()=>{layer.remove();target.style.visibility='';reader.style.opacity='';reader.style.willChange=''};
+  if(!bridge)document.body.append(layer);
+  const controls=bridge?[...reader.querySelectorAll('.reader-top,.reader-nav')]:[];
+  for(const control of controls)control.style.opacity='0';
+  const clear=()=>{disposeSurpriseBridge(origin);layer.remove();target.style.visibility='';reader.style.opacity='';reader.style.willChange='';for(const control of controls)control.style.opacity='';if(bridge&&active===bookAtOpen&&!readerClosing){syncReaderSystemBars();$('close').focus({preventScroll:true})}};
   reader.style.willChange='opacity';
   requestAnimationFrame(()=>{
     if(active!==bookAtOpen||readerClosing||!target.isConnected){clear();return}
-    const timing={duration:BOOK_OPEN_DURATION,easing:BOOK_OPEN_EASING,fill:'both'};
+    const timing={duration:bridge?600:BOOK_OPEN_DURATION,easing:bridge?'cubic-bezier(.25,.1,.25,1)':BOOK_OPEN_EASING,fill:'both'};
+    if(bridge){
+      // Stay in the original top layer for the entire flight. No duplicated backdrop or panel.
+      const dialog=bridge.dialog,content=dialog.querySelector('.surprise-content');
+      bridge.selected.style.visibility='hidden';layer.style.visibility='visible';
+      dialog.classList.add('surprise-handoff');
+      bridge.animations.push(
+        dialog.animate([{backgroundColor:'#fff8ed',borderColor:'#d4bc9e',boxShadow:'0 12px 40px #50382430'},{backgroundColor:'transparent',borderColor:'transparent',boxShadow:'0 12px 40px transparent'}],timing),
+        content.animate([{opacity:1},{opacity:0}],timing)
+      );
+      // The native backdrop is removed once, revealing the synchronized reader fade; no brown overlay is recreated.
+    }
+    const controlFades=controls.map(control=>control.animate([{opacity:0,offset:0},{opacity:0,offset:.7},{opacity:1,offset:1}],{duration:timing.duration,easing:'linear',fill:'both'}));
     const flight=layer.animate([{transform:initial},{transform:'translate3d(0,0,0) scale(1)'}],timing);
     const fade=reader.animate([{opacity:0},{opacity:1}],timing);
     flight.finished.catch(()=>{}).finally(()=>{
-      if(active!==bookAtOpen||readerClosing){fade.cancel();clear();return}
+      if(active!==bookAtOpen||readerClosing){fade.cancel();for(const animation of controlFades)animation.cancel();clear();return}
       // Reveal the decoded page only after the moving cover reaches its destination.
       const ready=target.complete&&target.naturalWidth?Promise.resolve():typeof target.decode==='function'?target.decode().catch(()=>{}):Promise.resolve();
-      Promise.race([ready,new Promise(resolve=>setTimeout(resolve,120))]).finally(()=>{clear();fade.cancel()});
+      Promise.race([ready,new Promise(resolve=>setTimeout(resolve,120))]).finally(()=>{clear();fade.cancel();for(const animation of controlFades)animation.cancel()});
     });
   });
 }
@@ -2602,7 +2790,7 @@ async function downloadOnlineBook(entry,options={}){
     const panel=$('importOverlay').querySelector('.import-panel');
     if(motionAllowed()){const success=panel.animate([{transform:'scale(1)'},{transform:'scale(1.025)',offset:.45},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});await success.finished.catch(()=>{})}
     $('importOverlay').hidden=true;
-    if(options.open!==false)openBook(book.id);
+    if(options.open!==false)openBook(book.id,options.openOrigin||null);
   }catch(e){
     if(options.propagate)throw e;
     alert('Online-Buch konnte nicht geladen werden: '+e.message);
