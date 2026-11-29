@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.215"><meta name="storybook-build-commit" content="eb422aa5aa414fe7b923725b45283bd564a999d7"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.216"><meta name="storybook-build-commit" content="da0965de935cceff837ae5540647d771c7d163f6"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -811,10 +811,11 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
         </div>
         <div class="storage-origin">
           <div class="storage-heading"><strong>Browser-Speicher</strong><button id="storageInfo" class="storage-info" type="button" aria-label="Informationen zur Speicherübersicht" aria-expanded="false" aria-controls="storageHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button></div>
-          <dl class="storage-breakdown"><dt>Belegt</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
+          <dl class="storage-breakdown"><dt>Webanwendung (Cache)</dt><dd id="offlineAppSize">–</dd><dt>Belegt gesamt</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
           <progress id="storageUsageBar" max="100" value="0" aria-label="Anteil des belegten Speicherkontingents" hidden></progress>
           <div id="storageHelp" class="storage-help" hidden>
             <p><strong>Bücher:</strong> Geschätzte Datengröße der lokal gespeicherten Bücher, ohne Datenbank-Overhead. Gelöschte Bücher können erneut heruntergeladen werden.</p>
+            <p><strong>Webanwendung:</strong> Größe der gespeicherten App-Dateien (HTML, Symbole und weitere App-Dateien) in den Production- und Test-Caches, ohne Browser-Overhead. Nicht die Größe der installierten Android-App.</p>
             <p><strong>Browser-Speicher:</strong> Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Das Kontingent ist kein garantierter freier Gerätespeicher. Andere Browserprofile und Websites sind nicht einsehbar.</p>
           </div>
         </div>
@@ -1954,10 +1955,28 @@ function offlineSummary(rows,incomplete=false){
   const total=rows.reduce((sum,row)=>sum+(row.bytes??0),0);
   return offlineFormat(total)+(incomplete||rows.some(row=>row.bytes===null)?' + unbekannt':'');
 }
+async function measureAppShell(){
+  if(!('caches' in window))return null;
+  let bytes=0;
+  try{
+    const names=(await caches.keys()).filter(name=>/^storybook-(?:app|test)-shell-/.test(name));
+    for(const name of names){
+      // CacheStorage.match with cacheName avoids creating a cache during measurement.
+      const cache=await caches.open(name);
+      for(const request of await cache.keys()){
+        const response=await caches.match(request,{cacheName:name});
+        if(!response||response.type==='opaque')return null;
+        bytes+=(await response.blob()).size;
+      }
+    }
+    return bytes;
+  }catch{return null}
+}
 async function refreshBrowserStorage(){
   const storage=navigator.storage;
   const usage=$('storageUsage'),quota=$('storageQuota'),available=$('storageAvailable'),bar=$('storageUsageBar');
   usage.textContent=quota.textContent=available.textContent='Nicht verfügbar';bar.hidden=true;
+  $('offlineAppSize').textContent=offlineFormat(await measureAppShell());
   if(typeof storage?.estimate==='function'){
     try{
       const estimate=await storage.estimate();
