@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="1.6.0-test.201"><meta name="storybook-build-commit" content="966e070517dfa31bf604c0789b3b0dbf4f7b53c1"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-4"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-4"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.204"><meta name="storybook-build-commit" content="3259ad3a7ec310f5894abee4310862016f6666b2"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1743,16 +1743,17 @@ $('hide').onclick=()=>setReaderControlsHidden(true);
 $('restoreControls').onclick=()=>setReaderControlsHidden(false);
 $('full').onclick=toggleReaderFullscreen;
 // Die Buchdaten werden ausschließlich in der IndexedDB gespeichert, nicht im HTML-Quelltext.
-const DB_NAME=APP_IS_TEST?'MeinMaerchenregal_Buecher_Test':'MeinMaerchenregal_Buecher', DB_VERSION=1, STORE='books';
+const DB_NAME=APP_IS_TEST?'storybook-test':'storybook-production', DB_VERSION=1, STORE='books';
 let dbPromise;
 function openDatabase(){
   if(!('indexedDB' in window))return Promise.reject(Error('IndexedDB ist in diesem Browser nicht verfügbar.'));
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
     let req=indexedDB.open(DB_NAME,DB_VERSION);
     req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};
-    req.onsuccess=()=>resolve(req.result);
+    let blocked=false;
+    req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return}db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};
     req.onerror=()=>reject(req.error||Error('Datenbank konnte nicht geöffnet werden.'));
-    req.onblocked=()=>reject(Error('Datenbank wird von einem anderen Tab blockiert.'));
+    req.onblocked=()=>{blocked=true;reject(Error('Datenbank wird von einem anderen Tab blockiert.'))};
   }).catch(e=>{dbPromise=null;throw e});
   return dbPromise;
 }
@@ -1802,15 +1803,16 @@ $('appEnvironment').addEventListener('toggle',event=>{
   if(APP_IS_TEST&&settingsDialog.open&&event.currentTarget.open&&isTestModeUnlocked())loadCatalogBranches();
 });
 // Enumerate only app-owned book databases; never open unrelated browser stores.
-const OFFLINE_DB_NAMES=['MeinMaerchenregal_Buecher','MeinMaerchenregal_Buecher_Test'];
+const OFFLINE_DB_NAMES=['storybook-production','storybook-test'];
+const LEGACY_OFFLINE_DB_NAMES=['MeinMaerchenregal_Buecher','MeinMaerchenregal_Buecher_Test'];
 let offlineRows=[],offlineSelected=new Set(),offlineBusy=false;
 function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':name===OFFLINE_DB_NAMES[1]?'Test':'Älterer Speicher: '+name}
 function offlineBytes(value){try{return new Blob([JSON.stringify(value)]).size}catch{return null}}
 function offlineFormat(bytes){return (bytes/1000000).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB'}
 async function offlineNames(){
-  if(typeof indexedDB.databases!=='function')return {names:OFFLINE_DB_NAMES,limited:true};
+  if(typeof indexedDB.databases!=='function')return {names:[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES],limited:true};
   try{const entries=await indexedDB.databases();return {names:[...new Set([...OFFLINE_DB_NAMES,...entries.map(d=>d.name).filter(n=>typeof n==='string'&&/^MeinMaerchenregal_Buecher(?:_[A-Za-z0-9-]+)*$/.test(n))])],limited:false}}
-  catch{return {names:OFFLINE_DB_NAMES,limited:true}}
+  catch{return {names:[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES],limited:true}}
 }
 function openOfflineExisting(name){
   return new Promise((resolve,reject)=>{
