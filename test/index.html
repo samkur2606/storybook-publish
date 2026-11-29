@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.210"><meta name="storybook-build-commit" content="f6648eceb3a807f1e479e6ef88909984b47d86fa"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.211"><meta name="storybook-build-commit" content="2227990e65b5f13b72e0fbc44a1d121e1ece1ff9"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -147,6 +147,12 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 
 #offlineSettings .offline-total{display:grid;gap:5px;padding:14px;background:#f0e2cb;border:1px solid #dec9ae;border-radius:12px;color:#503824}
 #offlineSize{font-size:27px}
+#offlineSettings .storage-breakdown{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;margin:6px 0 0}
+#offlineSettings .storage-breakdown dd{margin:0;text-align:right;font-weight:650}
+#offlineSettings .storage-origin{display:grid;gap:6px;margin:12px 0;padding:12px;border:1px solid #dec9ae;border-radius:12px}
+#offlineSettings .storage-origin progress{width:100%;height:8px;accent-color:#795436}
+#offlineSettings .storage-origin progress[hidden],#offlineSettings .storage-origin button[hidden]{display:none}
+#offlineSettings .storage-origin p{margin:0}
 #offlineLoading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;color:#795436;font-size:14px}
 #offlineLoading[hidden],#offlineResults[hidden]{display:none}
 .offline-spinner{width:23px;height:23px;flex:none;border-radius:50%;border:3px solid #e5d3bb;border-top-color:#896039;animation:import-spin .85s linear infinite}
@@ -793,8 +799,20 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
       <div class="settings-section-body">
         <div id="offlineLoading" role="status" aria-live="polite" hidden><span class="offline-spinner" aria-hidden="true"></span><span>Buchspeicher werden geprüft …</span></div>
         <div id="offlineResults" hidden>
-        <div class="offline-total"><small>Gespeicherte Bücher</small><strong id="offlineSize">–</strong><span id="offlineCount"></span></div>
-        <p class="offline-hint">Alle erreichbaren Buchspeicher auf diesem Gerät. Größen sind Schätzwerte. Andere Domains und Browserprofile sind nicht zugänglich.</p>
+        <div class="offline-total"><small>Gespeicherte Bücher</small><strong id="offlineSize">–</strong><span id="offlineCount"></span>
+          <dl class="storage-breakdown"><dt>Produktion</dt><dd id="offlineProductionSize">–</dd><dt>Test</dt><dd id="offlineTestSize">–</dd></dl>
+        </div>
+        <p class="offline-hint">Geschätzte Größe der Bücher in den aktuellen Datenbanken, ohne Datenbank-Overhead. Andere Domains und Browserprofile sind nicht zugänglich.</p>
+        <div class="storage-origin">
+          <strong>Browser-Speicher</strong>
+          <dl class="storage-breakdown"><dt>Belegt (gesamte Website)</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
+          <progress id="storageUsageBar" max="100" value="0" aria-label="Anteil des belegten Speicherkontingents" hidden></progress>
+          <p class="offline-hint">Browser-Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Kein garantierter freier Gerätespeicher.</p>
+          <strong>Dauerhafte Speicherung</strong>
+          <p id="storagePersistence" role="status" aria-live="polite">Wird geprüft …</p>
+          <p class="offline-hint">Kann automatisches Entfernen bei Speicherknappheit verhindern. Manuelles Löschen bleibt möglich.</p>
+          <button id="storagePersist" class="offline-refresh" type="button" hidden>Dauerhafte Speicherung anfragen</button>
+        </div>
         <label class="offline-choice"><input id="offlineSelectAll" type="checkbox" disabled> Alle auswählen</label>
         <div id="offlineList"></div>
         <p id="offlineFeedback" role="status" aria-live="polite"></p>
@@ -1907,7 +1925,7 @@ $('appEnvironment').addEventListener('toggle',event=>{
 });
 // Enumerate only app-owned book databases; never open unrelated browser stores.
 const OFFLINE_DB_NAMES=['storybook-production','storybook-test'];
-let offlineRows=[],offlineSelected=new Set(),offlineBusy=false;
+let offlineRows=[],offlineSelected=new Set(),offlineBusy=false,offlineFailedNames=new Set(),storagePersistBusy=false;
 function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':'Test'}
 function offlineBytes(value){
   try{
@@ -1919,7 +1937,52 @@ function offlineBytes(value){
     return binary+new Blob([metadata]).size;
   }catch{return null}
 }
-function offlineFormat(bytes){return (bytes/1000000).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB'}
+function offlineFormat(bytes){
+  if(typeof bytes!=='number'||!Number.isFinite(bytes)||bytes<0)return 'Nicht verfügbar';
+  if(bytes===0)return '0 MB';
+  if(bytes<1000)return bytes.toLocaleString('de-DE')+' B';
+  if(bytes<100000)return (bytes/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' KB';
+  if(bytes>=1000000000)return (bytes/1000000000).toLocaleString('de-DE',{maximumFractionDigits:2})+' GB';
+  return (bytes/1000000).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB';
+}
+function offlineSummary(rows,incomplete=false){
+  const total=rows.reduce((sum,row)=>sum+(row.bytes??0),0);
+  return offlineFormat(total)+(incomplete||rows.some(row=>row.bytes===null)?' + unbekannt':'');
+}
+async function refreshBrowserStorage(){
+  const storage=navigator.storage;
+  const usage=$('storageUsage'),quota=$('storageQuota'),available=$('storageAvailable'),bar=$('storageUsageBar');
+  usage.textContent=quota.textContent=available.textContent='Nicht verfügbar';bar.hidden=true;
+  if(typeof storage?.estimate==='function'){
+    try{
+      const estimate=await storage.estimate();
+      usage.textContent=offlineFormat(estimate.usage);quota.textContent=offlineFormat(estimate.quota);
+      if(Number.isFinite(estimate.usage)&&estimate.usage>=0&&Number.isFinite(estimate.quota)&&estimate.quota>0){
+        available.textContent=offlineFormat(Math.max(0,estimate.quota-estimate.usage));
+        bar.value=Math.min(100,100*estimate.usage/estimate.quota);bar.hidden=false;
+      }
+    }catch{}
+  }
+  await refreshStoragePersistence();
+}
+async function refreshStoragePersistence(message=''){
+  const storage=navigator.storage,button=$('storagePersist'),status=$('storagePersistence');
+  button.hidden=true;button.disabled=storagePersistBusy;
+  if(typeof storage?.persisted!=='function'){status.textContent='Vom Browser nicht unterstützt.';return}
+  try{
+    const persistent=await storage.persisted();
+    status.textContent=message||(persistent?'Gewährt':'Nicht gewährt');
+    button.hidden=persistent||typeof storage.persist!=='function';
+  }catch{status.textContent='Status konnte nicht geprüft werden.'}
+}
+$('storagePersist').onclick=async()=>{
+  if(storagePersistBusy||typeof navigator.storage?.persist!=='function')return;
+  storagePersistBusy=true;$('storagePersist').disabled=true;
+  let message;
+  try{const granted=await navigator.storage.persist();message=granted?'Dauerhafte Speicherung gewährt.':'Der Browser hat die Anfrage nicht gewährt.'}
+  catch{message='Dauerhafte Speicherung konnte nicht angefragt werden.'}
+  finally{storagePersistBusy=false;await refreshStoragePersistence(message)}
+};
 function offlineNames(){return bookStorage.names()}
 function readOfflineRows(name){
   return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!validStoredBook(v)}));
@@ -1931,14 +1994,15 @@ function syncOfflineSelection(){
 }
 function renderOfflineRows(){
   const list=$('offlineList');list.replaceChildren();
-  const total=offlineRows.reduce((sum,row)=>sum+(row.bytes??0),0);
-  $('offlineSize').textContent=offlineFormat(total)+(offlineRows.some(r=>r.bytes===null)?' + unbekannt':'');
-  $('offlineCount').textContent=offlineRows.length+' Bücher';
+  $('offlineSize').textContent=offlineSummary(offlineRows,offlineFailedNames.size>0);
+  $('offlineCount').textContent=offlineRows.length+' Bücher'+(offlineFailedNames.size?' (unvollständig)':'');
+  $('offlineProductionSize').textContent=offlineSummary(offlineRows.filter(r=>r.name===OFFLINE_DB_NAMES[0]),offlineFailedNames.has(OFFLINE_DB_NAMES[0]));
+  $('offlineTestSize').textContent=offlineSummary(offlineRows.filter(r=>r.name===OFFLINE_DB_NAMES[1]),offlineFailedNames.has(OFFLINE_DB_NAMES[1]));
   for(const name of [...new Set([...OFFLINE_DB_NAMES,...offlineRows.map(r=>r.name)])]){
     const group=document.createElement('div');group.className='offline-group';
     const heading=document.createElement('strong');heading.textContent=offlineMode(name);group.append(heading);
     const rows=offlineRows.filter(r=>r.name===name);
-    if(!rows.length){const p=document.createElement('p');p.textContent='Keine gespeicherten Bücher gefunden.';group.append(p)}
+    if(!rows.length){const p=document.createElement('p');p.textContent=offlineFailedNames.has(name)?'Buchspeicher konnte nicht geprüft werden.':'Keine gespeicherten Bücher gefunden.';group.append(p)}
     for(const row of rows){
       const label=document.createElement('label');label.className='offline-choice';
       const check=document.createElement('input');check.type='checkbox';check.checked=offlineSelected.has(row);check.disabled=offlineBusy;
@@ -1952,12 +2016,12 @@ function renderOfflineRows(){
   syncOfflineSelection();
 }
 async function refreshOffline(message=''){
-  if(offlineBusy)return;offlineBusy=true;offlineRows=[];offlineSelected.clear();
+  if(offlineBusy)return;offlineBusy=true;offlineRows=[];offlineFailedNames.clear();offlineSelected.clear();
   $('offlineResults').hidden=true;$('offlineLoading').hidden=false;renderOfflineRows();
   // Let the loading state paint before cursor reads and size estimation.
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   const errors=[];
-  try{for(const name of offlineNames()){try{offlineRows.push(...await readOfflineRows(name))}catch(e){errors.push(offlineMode(name)+': '+e.message)}}}
+  try{for(const name of offlineNames()){try{offlineRows.push(...await readOfflineRows(name))}catch(e){offlineFailedNames.add(name);errors.push(offlineMode(name)+': '+e.message)}}await refreshBrowserStorage()}
   catch(e){errors.push(e.message)}
   finally{offlineBusy=false;renderOfflineRows();$('offlineFeedback').textContent=[message,...errors].filter(Boolean).join(' ');$('offlineLoading').hidden=true;$('offlineResults').hidden=false}
 }
