@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.207"><meta name="storybook-build-commit" content="d128657a54260b5aeec3949d11a5729b39d5ff82"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.208"><meta name="storybook-build-commit" content="e7c65ee7b6065d3d69cf956df63c150d67be8ae2"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1254,7 +1254,39 @@ $('modeProduction').setAttribute('aria-pressed',String(!APP_IS_TEST));
 $('modeTest').setAttribute('aria-pressed',String(APP_IS_TEST));
 $('modeProduction').onclick=()=>switchAppMode('production');
 $('modeTest').onclick=()=>switchAppMode('test');
-function valid(b){return b&&typeof b.title==='string'&&Array.isArray(b.pages)&&b.pages.length>0&&b.pages.every(s=>typeof s==='string'&&s.startsWith('data:image/'))}
+function valid(b){return b&&typeof b.title==='string'&&Array.isArray(b.pages)&&b.pages.length>0&&b.pages.every(isStoredImage)}
+// Each live image owns a URL, including temporary animation clones.
+// Revocation follows DOM removal, not page changes or book IDs.
+const imageUrls=new Map();
+function setBlobImage(img,blob){
+  if(!isStoredImage(blob))throw Error('Ungültige Bilddaten.');
+  releaseBlobImage(img);
+  const url=URL.createObjectURL(blob);
+  imageUrls.set(img,{url,blob});
+  img.src=url;
+}
+function releaseBlobImage(img){
+  const entry=imageUrls.get(img);
+  if(entry){URL.revokeObjectURL(entry.url);imageUrls.delete(img)}
+}
+function cloneBookImage(source){
+  const clone=source.cloneNode(false),entry=imageUrls.get(source);
+  if(entry)setBlobImage(clone,entry.blob);
+  return clone;
+}
+function copyBookImageSource(target,source){
+  const entry=imageUrls.get(source);
+  if(entry)setBlobImage(target,entry.blob);
+  else target.src=source?.currentSrc||source?.src||'';
+}
+const imageUrlObserver=new MutationObserver(records=>{
+  for(const record of records)for(const node of record.removedNodes){
+    if(node.nodeType!==1)continue;
+    if(node.tagName==='IMG'&&!node.isConnected)releaseBlobImage(node);
+    for(const img of node.querySelectorAll('img'))if(!img.isConnected)releaseBlobImage(img);
+  }
+});
+imageUrlObserver.observe(document.body,{childList:true,subtree:true});
 // Vorlesedauer aus book.json; keine unzuverlässige Berechnung aus der Seitenzahl.
 function readingMinutes(b){const n=b?.readingMinutes;return typeof n==='number'&&Number.isFinite(n)&&n>0&&n<=240?Math.ceil(n):null}
 let startupReady=false;
@@ -1461,7 +1493,7 @@ function render(){
     card.dataset.bookId=b.id;
     card.setAttribute('aria-label',b.title+(b.status==='preview'?', Vorabversion':'')+(item.offline?', auf diesem Gerät gespeichert':', online – zum Laden antippen'));
     const cover=document.createElement('img');
-    cover.src=item.offline?(b.cover||b.pages[0]):b.coverDataUri;
+    if(item.offline)setBlobImage(cover,isStoredImage(b.cover)?b.cover:b.pages[0]);else cover.src=b.coverDataUri;
     cover.alt='Buchcover: '+b.title;cover.loading='lazy';
     const coverWrap=document.createElement('span');coverWrap.className='book-cover-wrap';coverWrap.append(cover);
     const title=document.createElement('strong');title.textContent=b.title;
@@ -1545,9 +1577,9 @@ document.addEventListener('webkitfullscreenchange',onReaderFullscreenChange);
 function shelfCover(id){return shelfCardMap().get(String(id))?.querySelector('.book-cover-wrap img')}
 const BOOK_CLOSE_DURATION=360,BOOK_CLOSE_EASING='cubic-bezier(.32,0,.24,1)';
 const BOOK_OPEN_DURATION=360,BOOK_OPEN_EASING=BOOK_CLOSE_EASING;
-function coverFlight(src,from,to){
-  if(!motionAllowed()||!src||!from||!to||!from.width||!to.width||from.bottom<=0||from.top>=innerHeight||to.bottom<=0||to.top>=innerHeight)return null;
-  const image=document.createElement('img');image.src=src;image.alt='';image.setAttribute('aria-hidden','true');
+function coverFlight(source,from,to){
+  if(!motionAllowed()||!source?.src||!from||!to||!from.width||!to.width||from.bottom<=0||from.top>=innerHeight||to.bottom<=0||to.top>=innerHeight)return null;
+  const image=document.createElement('img');copyBookImageSource(image,source);image.alt='';image.setAttribute('aria-hidden','true');
   Object.assign(image.style,{position:'fixed',left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',objectFit:'contain',pointerEvents:'none',zIndex:'950',transformOrigin:'top left'});
   document.body.append(image);
   const animation=image.animate([{transform:'none',borderRadius:'6px'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+(to.width/from.width)+','+(to.height/from.height)+')',borderRadius:'0px'}],{duration:BOOK_CLOSE_DURATION,easing:BOOK_CLOSE_EASING,fill:'forwards'});
@@ -1583,11 +1615,11 @@ function openBook(id){
   const left=bounds.left+(bounds.width-width)/2,top=bounds.top+(bounds.height-height)/2;
   const to={left,top,width,height,bottom:top+height};
   // Rasterize at the destination size; animate only composited transforms and opacity.
-  const layer=cover.cloneNode(false);
+  const layer=cloneBookImage(cover);
   layer.removeAttribute('loading');layer.removeAttribute('id');layer.alt='';layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'fixed',left:left+'px',top:top+'px',width:width+'px',height:height+'px',maxWidth:'none',maxHeight:'none',objectFit:'contain',pointerEvents:'none',zIndex:'950',transformOrigin:'top left',willChange:'transform',borderRadius:'0',margin:'0'});
   const initial='translate3d('+(from.left-left)+'px,'+(from.top-top)+'px,0) scale('+(from.width/width)+','+(from.height/height)+')';
-  if(!width||!height||from.bottom<=0||from.top>=innerHeight){fallback();return}
+  if(!width||!height||from.bottom<=0||from.top>=innerHeight){releaseBlobImage(layer);fallback();return}
   layer.style.transform=initial;
   target.style.visibility='hidden';reader.style.opacity='0';
   document.body.append(layer);
@@ -1615,7 +1647,7 @@ async function closeBook(){
     const bookId=active?.id;
     const cover=shelfCover(bookId),pageImage=$('sheet').querySelector('img');
     const from=pageImage?.getBoundingClientRect(),to=cover?.getBoundingClientRect();
-    const flight=coverFlight(cover?.src,from,to);
+    const flight=coverFlight(cover,from,to);
     if(flight){
       $('reader').animate([{opacity:1},{opacity:0}],{duration:BOOK_CLOSE_DURATION,easing:BOOK_CLOSE_EASING,fill:'forwards'});
       await flight.animation.finished.catch(()=>{});
@@ -1625,7 +1657,7 @@ async function closeBook(){
       const fade=$('reader').animate([{opacity:1},{opacity:0}],{duration:240,easing:BOOK_CLOSE_EASING,fill:'forwards'});
       await fade.finished.catch(()=>{});fade.cancel();
     }
-    active=null;$('reader').classList.remove('open');
+    active=null;$('sheet').replaceChildren();$('reader').classList.remove('open');
     syncReaderSystemBars();
     setReaderControlsHidden(false);
     const card=Array.from($('books').querySelectorAll('.book')).find(button=>button.dataset.bookId===bookId);
@@ -1670,7 +1702,7 @@ function showPage(){
   // Cover remains a single page; spreads start at pages 2+3, 4+5, etc.
   const first=spread&&page>0?1+2*Math.floor((page-1)/2):page;
   const indexes=spread&&first>0?[first,first+1].filter(i=>i<active.pages.length):[first];
-  const images=indexes.map(i=>{let img=document.createElement('img');img.src=active.pages[i];img.alt=active.title+', Seite '+(i+1);img.draggable=false;return img});
+  const images=indexes.map(i=>{let img=document.createElement('img');setBlobImage(img,active.pages[i]);img.alt=active.title+', Seite '+(i+1);img.draggable=false;return img});
   $('sheet').classList.toggle('spread',indexes.length===2);
   $('sheet').replaceChildren(...images);
 
@@ -1702,7 +1734,7 @@ async function change(n){
   if(!bounds.width||!oldImages.length){page=nextPage;showPage();return}
   const layer=document.createElement('div');layer.className='page-transition-layer';layer.setAttribute('aria-hidden','true');
   for(const image of oldImages){
-    const rect=image.getBoundingClientRect(),copy=image.cloneNode(false);
+    const rect=image.getBoundingClientRect(),copy=cloneBookImage(image);
     copy.alt='';Object.assign(copy.style,{position:'absolute',left:rect.left-bounds.left+'px',top:rect.top-bounds.top+'px',width:rect.width+'px',height:rect.height+'px',maxWidth:'none',maxHeight:'none',objectFit:'contain'});
     layer.append(copy);
   }
@@ -1825,9 +1857,7 @@ const bookStorage=(()=>{
 })();
 // Persist binary images; keep the existing reader/export representation at the UI boundary.
 function isStoredImage(value){return value instanceof Blob&&value.size>0&&/^image\//.test(value.type)}
-function validStoredBook(book){
-  return book&&typeof book.title==='string'&&Array.isArray(book.pages)&&book.pages.length>0&&book.pages.every(page=>isStoredImage(page)||(typeof page==='string'&&page.startsWith('data:image/')));
-}
+function validStoredBook(book){return valid(book)}
 function imageDataUri(value){
   if(typeof value==='string')return Promise.resolve(value);
   return new Promise((resolve,reject)=>{
@@ -1838,24 +1868,16 @@ function imageDataUri(value){
     reader.readAsDataURL(value);
   });
 }
-async function hydrateBook(book){
-  if(!validStoredBook(book))throw Error('Das Buchpaket enthält keine gültigen Seiten.');
+async function serializableBook(book){
   const pages=[];
   for(const image of book.pages)pages.push(await imageDataUri(image));
   const result={...book,pages};
   if(isStoredImage(book.cover))result.cover=await imageDataUri(book.cover);
   return result;
 }
-function binaryImage(value){
-  if(isStoredImage(value))return value;
-  if(typeof value!=='string'||!/^data:image\/[^;,]+;base64,/.test(value))throw Error('Ungültige Bilddaten.');
-  return new Blob([toBytes(value)],{type:value.slice(5,value.indexOf(';'))});
-}
 function saveBook(book){
-  if(!validStoredBook(book))return Promise.reject(Error('Das Buchpaket enthält keine gültigen Seiten.'));
-  const stored={...book,pages:book.pages.map(binaryImage)};
-  if(typeof book.cover==='string'&&book.cover.startsWith('data:image/'))stored.cover=binaryImage(book.cover);
-  return bookStorage.save(stored);
+  if(!valid(book))return Promise.reject(Error('Das Buchpaket enthält keine gültigen Seiten.'));
+  return bookStorage.save(book);
 }
 $('deleteBook').onclick=()=>{if(active){setReaderMenu(false);askDelete(active.id)}};
 const settingsDialog=$('settingsDialog');
@@ -1971,7 +1993,7 @@ $('confirmDelete').onclick=async()=>{const id=pendingDeleteId;if(!id)return;cons
 async function restoreBooks(){
   try{
     const saved=await bookStorage.list();
-    for(const b of saved){try{add(await hydrateBook(b))}catch(e){console.warn('Ungültiges gespeichertes Buch',e)}}
+    for(const b of saved){try{add(b)}catch(e){console.warn('Ungültiges gespeichertes Buch',e)}}
     if(!saved.length)render();
   }catch(e){
     console.warn('IndexedDB nicht verfügbar:',e);
@@ -1983,9 +2005,9 @@ async function restoreBooks(){
 let importingBooks=false;
 function download(blob,name){let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function slug(s){return s.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,60)||'Bilderbuch'}
-function exportJson(){download(new Blob([JSON.stringify(active)],{type:'application/json'}),slug(active.title)+'.json')}
+async function exportJson(){const book=active;if(!book)return;try{download(new Blob([JSON.stringify(await serializableBook(book))],{type:'application/json'}),slug(book.title)+'.json')}catch(e){alert('Export fehlgeschlagen: '+e.message)}}
 function standalone(b){let raw=JSON.stringify(b).replace(/<\//g,'<\\/');return `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${b.title.replaceAll('<','&lt;')}</title><style>html,body{margin:0;background:#18121d;color:white;font:16px system-ui}main{height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden}img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}#nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#21172ad9;border-radius:30px;padding:8px;display:flex;gap:14px;align-items:center}button{border:0;border-radius:40px;padding:10px 16px;background:#5c4669;color:white}</style><main id="page"></main><div id="nav"><button onclick="go(-1)">‹</button><span id="num"></span><button onclick="go(1)">›</button></div><script>const b=${raw};let n=0;function show(){document.getElementById('page').innerHTML='';let i=new Image;i.src=b.pages[n];document.getElementById('page').append(i);document.getElementById('num').textContent=(n+1)+' / '+b.pages.length;scrollTo(0,0)}function go(x){n=Math.max(0,Math.min(b.pages.length-1,n+x));show()}let sx=0;addEventListener('touchstart',e=>sx=e.changedTouches[0].clientX,{passive:true});addEventListener('touchend',e=>{let d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>70)go(d<0?1:-1)},{passive:true});show();<\/script></html>`}
-function exportHtml(){download(new Blob([standalone(active)],{type:'text/html;charset=utf-8'}),slug(active.title)+'.html')}
+async function exportHtml(){const book=active;if(!book)return;try{download(new Blob([standalone(await serializableBook(book))],{type:'text/html;charset=utf-8'}),slug(book.title)+'.html')}catch(e){alert('Export fehlgeschlagen: '+e.message)}}
 $('downloadBook').onclick=()=>{setReaderMenu(false);$('downloadDialog').showModal()};
 $('chooseHtml').onclick=()=>{$('downloadDialog').close();exportHtml()};
 $('chooseZip').onclick=()=>{$('downloadDialog').close();exportZip()};
@@ -1993,8 +2015,16 @@ $('cancelDownload').onclick=()=>$('downloadDialog').close();
 // Standard ZIP (uncompressed STORE entries), so packages work fully offline without dependencies.
 const encoder=new TextEncoder();function crc32(bytes){let c=-1;for(let b of bytes){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^-1)>>>0}
 function makeZip(entries){let locals=[],centrals=[],offset=0;for(let [name,bytes] of entries){let n=encoder.encode(name),crc=crc32(bytes),h=new Uint8Array(30+n.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,crc,true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);v.setUint16(26,n.length,true);h.set(n,30);locals.push(h,bytes);let c=new Uint8Array(46+n.length),w=new DataView(c.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint32(16,crc,true);w.setUint32(20,bytes.length,true);w.setUint32(24,bytes.length,true);w.setUint16(28,n.length,true);w.setUint32(42,offset,true);c.set(n,46);centrals.push(c);offset+=h.length+bytes.length}let centralSize=centrals.reduce((n,a)=>n+a.length,0),end=new Uint8Array(22),w=new DataView(end.buffer);w.setUint32(0,0x06054b50,true);w.setUint16(8,entries.length,true);w.setUint16(10,entries.length,true);w.setUint32(12,centralSize,true);w.setUint32(16,offset,true);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
-function toBytes(uri){let s=atob(uri.split(',')[1]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
-function exportZip(){let manifest={id:active.id,title:active.title,subtitle:active.subtitle||'',pages:active.pages.map((_,i)=>`pages/${String(i+1).padStart(3,'0')}.jpg`)};const minutes=readingMinutes(active);if(minutes!==null)manifest.readingMinutes=minutes;let entries=[['book.json',encoder.encode(JSON.stringify(manifest))]];active.pages.forEach((uri,i)=>entries.push([manifest.pages[i],toBytes(uri)]));download(makeZip(entries),slug(active.title)+'.zip')}
+async function exportZip(){
+  const book=active;if(!book)return;
+  try{
+    const manifest={id:book.id,title:book.title,subtitle:book.subtitle||'',pages:book.pages.map((_,i)=>'pages/'+String(i+1).padStart(3,'0')+'.jpg')};
+    const minutes=readingMinutes(book);if(minutes!==null)manifest.readingMinutes=minutes;
+    const entries=[['book.json',encoder.encode(JSON.stringify(manifest))]];
+    for(let i=0;i<book.pages.length;i++)entries.push([manifest.pages[i],new Uint8Array(await book.pages[i].arrayBuffer())]);
+    download(makeZip(entries),slug(book.title)+'.zip');
+  }catch(e){alert('Export fehlgeschlagen: '+e.message)}
+}
 // Yield between large image and chunk batches so the progress UI can repaint.
 function allowImportPaint(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function importZip(buffer,onProgress=()=>{}){
@@ -2020,6 +2050,7 @@ async function importZip(buffer,onProgress=()=>{}){
     if((pageIndex+1)%2===0||pageIndex===b.pages.length-1)await allowImportPaint();
   }
   b.pages=pages;
+  delete b.cover;
   return b;
 }
 
@@ -2461,9 +2492,8 @@ async function downloadOnlineBook(entry,options={}){
     if(book.id!==entry.id)throw Error('Buch-ID stimmt nicht mit dem Katalog überein');
     book.status=entry.status??'released';
     book.catalogZipSha256=entry.zipSha256;
-    const readerBook=await hydrateBook(book);
     await saveBook(book);
-    add(readerBook);renderOnlineCatalog();
+    add(book);renderOnlineCatalog();
     $('importProgress').value=100;$('importPercent').textContent='100 %';
     $('importStatus').textContent='✓ Buch erfolgreich gespeichert.';
     const panel=$('importOverlay').querySelector('.import-panel');
