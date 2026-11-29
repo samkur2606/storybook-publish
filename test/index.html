@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.213"><meta name="storybook-build-commit" content="1a6b847ebcbe907581175b3a11d8c4cef90f69d4"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.214"><meta name="storybook-build-commit" content="99586a83b9a713df3dd0571303da161ef572700e"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -153,9 +153,10 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 #offlineSettings .storage-origin progress{width:100%;height:8px;accent-color:#795436}
 #offlineSettings .storage-origin progress[hidden]{display:none}
 #offlineSettings .storage-origin p{margin:0}
-#offlineSettings .storage-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-#offlineSettings .storage-info{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:1px solid #dec9ae;border-radius:50%;background:#fffaf1;color:#795436}
-#offlineSettings .storage-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#offlineSettings .storage-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+#offlineSettings .storage-info{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;min-height:30px;margin:0;padding:0;border:1px solid #dec9ae;border-radius:50%;background:#fffaf1;color:#795436}
+#offlineSettings .storage-info::before{content:'';position:absolute;inset:-7px;border-radius:50%}
+#offlineSettings .storage-info svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #offlineSettings .storage-help{font-size:13px;line-height:1.5;margin:6px 0 0;padding:10px 12px;border:1px solid #dec9ae;border-radius:10px;background:#fffaf1;color:#503824}
 #offlineSettings .storage-help p+p{margin-top:8px}
 #offlineSettings .storage-help[hidden]{display:none}
@@ -172,7 +173,7 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 .offline-choice span{min-width:0;display:grid;gap:4px}
 .offline-choice small{font-size:12px;color:#796b59}
 .offline-group .offline-choice+.offline-choice{border-top:1px solid #eadbc7}
-#offlineSettings button{width:100%;min-height:46px;border-radius:12px;font-weight:650;margin-top:8px}
+#offlineSettings .offline-delete{width:100%;min-height:46px;border-radius:12px;font-weight:650;margin-top:8px}
 #offlineSettings .offline-delete{background:#795436;color:white;border:1px solid #795436}
 #offlineSettings button:disabled{opacity:.5}
 /* Shelf selection is opt-in; normal reading cards remain unchanged. */
