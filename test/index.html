@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.3.0-test.246"><meta name="storybook-build-commit" content="073845ba461007843d1aade0d9023089a50586a0"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.3.0-test.248"><meta name="storybook-build-commit" content="f58bf5de5085fde421dc57a8a3c0615ffbcd6f1c"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -621,7 +621,13 @@ html.reader-active,body.reader-active{
 @media(prefers-reduced-motion:reduce){#shelfTools #quickAppMode{transition:none}}
 #shelfTools #quickAppMode:focus-visible{outline:2px solid #b17c3f;outline-offset:-3px}
 @media(max-width:280px){#shelfTools{padding-inline:4px}#shelfTools button{max-width:44px}}
-#shelfLauncher{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:28px;background:transparent;color:#624529;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s;transform:scale(.8)}
+#shelfLauncher{touch-action:manipulation;position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:28px;background:transparent;color:#624529;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s;transform:scale(.8)}
+#settingsDialog .quick-action-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+#settingsDialog .quick-action-options button{min-height:44px;padding:8px;border:1px solid #d4bc9e;border-radius:10px;background:#fffaf2;color:#624529;font-size:13px}
+#settingsDialog .quick-action-options button[hidden]{display:none}
+#settingsDialog .quick-action-options button[aria-pressed="true"]{background:#795436;color:#fff;border-color:#795436}
+#settingsDialog .quick-action-options button:focus-visible{outline:2px solid #b17c3f;outline-offset:2px}
+#shelfLauncher[data-quick-pending="true"]{background:#ecdbc1}
 #shelfLauncher svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #shelfDock[data-mode=""] #shelfLauncher,#shelfDock:not([data-mode]) #shelfLauncher{opacity:1;pointer-events:auto;transform:none}
 #shelfTools>#shelfToolsClose{grid-column:6}
@@ -819,6 +825,23 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
           <button id="openTestCodeReveal" class="test-settings-link" type="button" hidden>Freischaltcode anzeigen</button>
           <button id="hideTestMode" class="test-settings-link" type="button">Testmodus auf diesem Gerät entfernen</button>
         </div>
+      </div>
+    </details>
+    <details id="interactionSettings" class="settings-section" name="bookshelf-settings">
+      <summary><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg><span>Bedienung</span></summary>
+      <div class="settings-section-body">
+        <label for="shelfQuickAction">Schnellfunktion per Doppeltipp</label>
+        <div class="quick-action-options" id="shelfQuickAction" role="group" aria-label="Schnellfunktion per Doppeltipp">
+          <button type="button" data-quick-action="none">Keine</button>
+          <button type="button" data-quick-action="surprise">Überraschungsbuch</button>
+          <button type="button" data-quick-action="sort">Sortieren</button>
+          <button type="button" data-quick-action="filter">Filtern</button>
+          <button type="button" data-quick-action="selection">Bücher auswählen</button>
+          <button type="button" data-quick-action="settings">Einstellungen</button>
+          <button type="button" data-quick-action="mode" hidden>Modus wechseln</button>
+        </div>
+        <p class="github-token-hint">Tippe zweimal kurz hintereinander auf den geschlossenen Floating Button. Ein einfacher Tipp öffnet weiterhin die Werkzeuge.</p>
+        <p id="quickActionFeedback" role="status" class="github-token-hint"></p>
       </div>
     </details>
     <details id="githubSettings" class="settings-section" name="bookshelf-settings">
@@ -1459,10 +1482,53 @@ function syncShelfDock(){
   if(previous&&mode==='tools'&&previous!=='tools')$(previous==='selection'?'shelfToggle':previous==='filter'?'shelfFilter':previous==='sort'?'shelfSort':'shelfToolsClose').focus({preventScroll:true});
 }
 function setShelfToolsOpen(open,restoreFocus=false){shelfToolsOpen=open;syncShelfDock();if(restoreFocus)$(open?'shelfToolsClose':'shelfLauncher').focus({preventScroll:true})}
-$('shelfLauncher').onclick=()=>setShelfToolsOpen(true,true);
+const SHELF_QUICK_ACTION_KEY='storybook.app.quick-action.v1.'+(APP_IS_TEST?'test':'production');
+const SHELF_QUICK_ACTION_IDS={surprise:'surpriseBook',sort:'shelfSort',filter:'shelfFilter',selection:'shelfToggle',settings:'settingsBtn',mode:'quickAppMode'};
+const SHELF_DOUBLE_TAP_MS=280;
+let shelfQuickAction='none',shelfTapTimer=null;
+try{const saved=localStorage.getItem(SHELF_QUICK_ACTION_KEY);if(Object.hasOwn(SHELF_QUICK_ACTION_IDS,saved))shelfQuickAction=saved}catch(error){}
+function effectiveShelfQuickAction(){return shelfQuickAction==='mode'&&!isTestModeUnlocked()?'none':shelfQuickAction}
+function syncQuickActionSettings(){
+  const selected=effectiveShelfQuickAction();
+  for(const button of $('shelfQuickAction').querySelectorAll('[data-quick-action]')){
+    button.hidden=button.dataset.quickAction==='mode'&&!isTestModeUnlocked();
+    button.setAttribute('aria-pressed',String(button.dataset.quickAction===selected));
+  }
+}
+function cancelShelfTap(){
+  if(shelfTapTimer!==null)clearTimeout(shelfTapTimer);
+  shelfTapTimer=null;
+  delete $('shelfLauncher').dataset.quickPending;
+}
+function shelfLauncherAvailable(){return !$('shelfLauncher').inert&&!active&&!readerClosing&&!surpriseBusy&&!modeSwitchPending&&!shelfBusy&&!importingBooks&&!document.querySelector('dialog[open]')}
+$('shelfQuickAction').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-quick-action]');if(!button||button.hidden)return;
+  const value=button.dataset.quickAction;
+  try{localStorage.setItem(SHELF_QUICK_ACTION_KEY,value);shelfQuickAction=value;cancelShelfTap();syncQuickActionSettings();$('quickActionFeedback').textContent='Gespeichert.'}
+  catch(error){$('quickActionFeedback').textContent='Die Einstellung konnte nicht gespeichert werden.'}
+});
+$('shelfLauncher').onclick=event=>{
+  if(!shelfLauncherAvailable()){cancelShelfTap();return}
+  const action=effectiveShelfQuickAction();
+  if(event.detail===0||action==='none'){cancelShelfTap();setShelfToolsOpen(true,true);return}
+  if(shelfTapTimer!==null){
+    cancelShelfTap();
+    const target=$(SHELF_QUICK_ACTION_IDS[action]);
+    if(!target||target.disabled||target.hidden){setShelfToolsOpen(true,true);return}
+    if(action==='sort'||action==='filter'||action==='selection')shelfToolsOpen=true;
+    target.click();
+    return;
+  }
+  $('shelfLauncher').dataset.quickPending='true';
+  shelfTapTimer=setTimeout(()=>{cancelShelfTap();if(shelfLauncherAvailable())setShelfToolsOpen(true,true)},SHELF_DOUBLE_TAP_MS);
+};
+document.addEventListener('pointerdown',event=>{if(shelfTapTimer!==null&&!$('shelfLauncher').contains(event.target))cancelShelfTap()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelShelfTap()});
+window.addEventListener('pagehide',cancelShelfTap);
+syncQuickActionSettings();
 $('shelfToolsClose').onclick=()=>setShelfToolsOpen(false,true);
 document.addEventListener('pointerdown',event=>{if(shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!$('shelfDock').contains(event.target))setShelfToolsOpen(false)});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!document.querySelector('dialog[open]')){event.preventDefault();setShelfToolsOpen(false,true)}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')cancelShelfTap();if(event.key==='Escape'&&shelfToolsOpen&&!shelfSelecting&&!shelfPanel&&!document.querySelector('dialog[open]')){event.preventDefault();setShelfToolsOpen(false,true)}});
 function endShelfSelection(){if(shelfBusy||importingBooks)return;shelfSelecting=false;shelfSelected.clear();$('shelfFeedback').textContent='';render()}
 $('shelfToggle').onclick=()=>{if(shelfBusy||importingBooks)return;shelfPanel='';shelfSelecting=true;shelfSelected.clear();$('shelfFeedback').textContent='';render()};
 $('shelfClose').onclick=endShelfSelection;
@@ -2145,6 +2211,7 @@ if(window.visualViewport){
 }
 function openSettings(sectionId){
   if(settingsDialog.open)return;
+  cancelShelfTap();syncQuickActionSettings();$('quickActionFeedback').textContent='';
   settingsDialog.classList.remove('settings-leaving');
   for(const section of settingsDialog.querySelectorAll('.settings-section'))section.open=section.id===sectionId;
   settingsDialog.showModal();
