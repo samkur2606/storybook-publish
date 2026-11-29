@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.238"><meta name="storybook-build-commit" content="2a3d917f0a43498523bbb096dee354ab61765b37"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.239"><meta name="storybook-build-commit" content="aa8d8aeed035b7aa1aec6589ceb9714343cda8f7"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1539,9 +1539,23 @@ function shuffleSurpriseItems(items){
 function surpriseHighlightRoute(count,selectedIndex){
   if(count===1)return [];
   if(count===2)return [1-selectedIndex,selectedIndex];
-  const route=shuffleSurpriseItems(Array.from({length:count},(_,i)=>i));
-  if(route[route.length-1]!==selectedIndex)route.push(selectedIndex);
-  return route;
+  const roll=Math.random();
+  const length=roll<.3?3:roll<.8?4:5;
+  // Choose the visual length independently of the already selected book.
+  // Never revisit either of the last two covers, so all three get equal attention.
+  const routes=[];
+  function visit(route){
+    if(route.length===length){
+      if(route[route.length-1]===selectedIndex)routes.push(route);
+      return;
+    }
+    for(let i=0;i<count;i++){
+      if(i===route[route.length-1]||i===route[route.length-2])continue;
+      visit([...route,i]);
+    }
+  }
+  visit([]);
+  return routes[Math.floor(Math.random()*routes.length)];
 }
 function disposeSurpriseBridge(origin){
   const bridge=origin?.bridge;if(!bridge)return;
