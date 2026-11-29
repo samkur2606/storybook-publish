@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.228"><meta name="storybook-build-commit" content="33deb5fae9f1b3a589a75f64532a4fba033a4b47"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.229"><meta name="storybook-build-commit" content="5797cb3ae85852cf555f293efebebecab868a0cf"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -702,15 +702,15 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 }
 #surpriseDialog{box-sizing:border-box;width:min(560px,92vw);max-width:92vw;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:clamp(16px,5vw,28px);border:1px solid #d4bc9e;border-radius:22px;background:#fff8ed;color:#503824;text-align:center;box-shadow:0 12px 40px #50382430;overflow:auto}
 #surpriseDialog::backdrop{background:#50382465}
-#surpriseHeading{font-size:clamp(20px,5.6vw,27px);margin:0 0 24px}
-#surpriseCovers{display:grid;grid-template-columns:repeat(var(--surprise-count,3),minmax(0,1fr));align-items:center;justify-items:center;gap:clamp(8px,2.4vw,16px);min-height:0;position:relative;isolation:isolate;width:100%;margin-inline:auto}
+#surpriseHeading{font-size:clamp(20px,5.6vw,27px);margin:0 0 12px}
+#surpriseCovers{display:grid;grid-template-columns:repeat(var(--surprise-count,3),minmax(0,1fr));align-items:center;justify-items:center;gap:clamp(6px,1.8vw,12px);min-height:0;position:relative;isolation:isolate;width:100%;margin-inline:auto}
 #surpriseCovers[data-count="1"]{max-width:190px}
 #surpriseCovers[data-count="2"]{max-width:330px}
-.surprise-slot{display:grid;place-items:center;width:100%;aspect-ratio:9/20.5;min-width:0;position:relative}
-.surprise-slot img{display:block;width:78%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;outline:2px solid transparent;outline-offset:3px;transform-origin:center}
+.surprise-slot{display:grid;place-items:center;width:100%;aspect-ratio:9/19.5;min-width:0;position:relative}
+.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;outline:2px solid transparent;outline-offset:3px;transform-origin:center}
 .surprise-slot img.highlighted,.surprise-slot img.chosen{outline-color:#b58a45}
 .surprise-slot img.chosen{position:relative;z-index:1;box-shadow:0 5px 16px #50382430}
-#surpriseResult{display:grid;justify-items:center;gap:6px;margin-top:16px;min-height:0}
+#surpriseResult{display:grid;justify-items:center;gap:6px;margin-top:12px;min-height:0}
 #surpriseTitle{font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:0;line-height:1.3;overflow-wrap:anywhere}
 #surpriseTitle:empty{display:none}
 #surpriseHint{font-size:14px;color:#795436;margin:0;line-height:1.4}
