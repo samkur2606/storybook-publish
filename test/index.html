@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.230"><meta name="storybook-build-commit" content="fecf2e81795aca8e49cfd5826586171f4f6cfd80"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.231"><meta name="storybook-build-commit" content="f39923d1803870cb8c50a681195072846fdbdca3"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1542,6 +1542,32 @@ function surpriseHighlightRoute(count,selectedIndex){
   route.push(selectedIndex);
   return route;
 }
+function disposeSurpriseBridge(origin){
+  const bridge=origin?.bridge;if(!bridge)return;
+  bridge.surface.remove();bridge.cover.remove();releaseBlobImage(bridge.cover);origin.bridge=null;
+}
+async function prepareSurpriseBridge(dialog,selected,rect){
+  const bounds=dialog.getBoundingClientRect();
+  const surface=document.createElement('div');surface.setAttribute('aria-hidden','true');
+  Object.assign(surface.style,{position:'fixed',inset:'0',zIndex:'948',pointerEvents:'none',background:'#50382465'});
+  const panel=document.createElement('div'),style=getComputedStyle(dialog);
+  Object.assign(panel.style,{position:'absolute',left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px',boxSizing:'border-box',background:style.background,border:style.border,borderRadius:style.borderRadius,boxShadow:style.boxShadow,overflow:'hidden'});
+  const elements=[dialog.querySelector('h2'),...dialog.querySelectorAll('.surprise-slot img'),dialog.querySelector('#surpriseTitle'),dialog.querySelector('#surpriseHint')];
+  for(const node of elements){
+    if(!node||node===selected)continue;
+    const r=node.getBoundingClientRect(),css=getComputedStyle(node),copy=node.tagName==='IMG'?cloneBookImage(node):document.createElement('div');
+    if(node.tagName!=='IMG')copy.textContent=node.textContent;
+    Object.assign(copy.style,{position:'absolute',left:(r.left-bounds.left)+'px',top:(r.top-bounds.top)+'px',width:r.width+'px',height:r.height+'px',margin:'0',padding:'0',border:'0',boxSizing:'border-box',font:css.font,lineHeight:css.lineHeight,color:css.color,textAlign:'center',opacity:css.opacity,borderRadius:css.borderRadius,objectFit:'contain'});
+    panel.append(copy);
+  }
+  surface.append(panel);
+  const cover=cloneBookImage(selected);cover.alt='';cover.setAttribute('aria-hidden','true');
+  Object.assign(cover.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',maxWidth:'none',maxHeight:'none',margin:'0',borderRadius:'6px',objectFit:'contain',pointerEvents:'none',zIndex:'950',willChange:'transform',transformOrigin:'top left'});
+  document.body.append(surface,cover);
+  // Decode the exact flight image while the original dialog is still visible.
+  if(typeof cover.decode==='function')await Promise.race([cover.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,150))]);
+  return {surface,cover};
+}
 async function revealSurprise(chosen,items){
   if(!motionAllowed())return true;
   const dialog=$('surpriseDialog'),covers=$('surpriseCovers'),title=$('surpriseTitle'),hint=$('surpriseHint');
@@ -1584,21 +1610,25 @@ async function revealSurprise(chosen,items){
     const rect=selectedImage.getBoundingClientRect();
     const blob=imageUrls.get(selectedImage)?.blob;
     const src=blob?null:(selectedImage.currentSrc||selectedImage.src);
-    return {rect,blob,src};
+    const origin={rect,blob,src};
+    if(chosen.offline&&!readerFullscreenPreferred)origin.bridge=await prepareSurpriseBridge(dialog,selectedImage,rect);
+    if(cancelled||!dialog.open){disposeSurpriseBridge(origin);return false}
+    return origin;
   }finally{dialog.removeEventListener('cancel',cancel);for(const animation of animations)animation.cancel();if(dialog.open)dialog.close();covers.replaceChildren();title.textContent='';hint.textContent=''}
 }
 $('surpriseBook').onclick=async()=>{
   if(surpriseBusy||shelfBusy||importingBooks||modeSwitchPending||active||readerClosing||shelfSelecting||shelfPanel)return;
   const items=surpriseCandidates();if(!items.length)return;
   const chosen=chooseSurprise(items);surpriseBusy=true;syncSurpriseButton(items);
+  let origin;
   try{
-    const origin=await revealSurprise(chosen,items);if(!origin)return;
+    origin=await revealSurprise(chosen,items);if(!origin)return;
     const current=surpriseCandidates().find(item=>item.book.id===chosen.book.id);
     if(!current){$('shelfFeedback').textContent='Das ausgewählte Buch ist gerade nicht verfügbar.';return}
     if(current.offline)openBook(current.book.id,origin===true?null:origin);else await downloadOnlineBook(current.book,{propagate:true,openOrigin:origin===true?null:origin});
     if(active?.id===current.book.id){surpriseSeen.add(current.book.id);lastSurpriseId=current.book.id}
   }catch(error){$('shelfFeedback').textContent='Das Überraschungsbuch konnte nicht geöffnet werden.'}
-  finally{surpriseBusy=false;syncSurpriseButton(shelfItems())}
+  finally{if(!active)disposeSurpriseBridge(origin);surpriseBusy=false;syncSurpriseButton(shelfItems())}
 };
 addEventListener('online',()=>{if(startupReady)syncSurpriseButton(shelfItems())});
 addEventListener('offline',()=>{if(startupReady)syncSurpriseButton(shelfItems())});
@@ -1734,10 +1764,10 @@ function coverFlight(source,from,to){
   return {image,animation};
 }
 function openBook(id,origin=null){
-  if(readerClosing||active)return;
+  if(readerClosing||active){disposeSurpriseBridge(origin);return}
   const cover=shelfCover(id),from=origin?.rect||cover?.getBoundingClientRect();
   active=books.find(book=>book.id===id);
-  if(!active)return;
+  if(!active){disposeSurpriseBridge(origin);return}
   setReaderMenu(false);
   page=0;spreadMode=false;
   $('spread').setAttribute('aria-pressed','false');
@@ -1749,13 +1779,13 @@ function openBook(id,origin=null){
   showPage();
   history.pushState({reader:true},'','#lesen');
   $('close').focus({preventScroll:true});
-  if(readerFullscreenPreferred&&!$('full').hidden){enterReaderFullscreen();return}
+  if(readerFullscreenPreferred&&!$('full').hidden){disposeSurpriseBridge(origin);enterReaderFullscreen();return}
   // Reverse the closing motion using the already-painted shelf cover.
   const reader=$('reader'),target=$('sheet').querySelector('img');
-  if(!motionAllowed()||!target)return;
+  if(!motionAllowed()||!target){disposeSurpriseBridge(origin);return}
   const src=origin?.blob||origin?.src||cover?.currentSrc||cover?.src;
   const bookAtOpen=active;
-  const fallback=()=>reader.animate([{opacity:0},{opacity:1}],{duration:240,easing:BOOK_OPEN_EASING});
+  const fallback=()=>{disposeSurpriseBridge(origin);reader.animate([{opacity:0},{opacity:1}],{duration:240,easing:BOOK_OPEN_EASING})};
   if(!src||!from||!from.width||!from.height){fallback();return}
   // Compute the final 9:16 cover rectangle from the viewport, not an undecoded image.
   const bounds=$('sheet').getBoundingClientRect();
@@ -1764,8 +1794,9 @@ function openBook(id,origin=null){
   const left=bounds.left+(bounds.width-width)/2,top=bounds.top+(bounds.height-height)/2;
   const to={left,top,width,height,bottom:top+height};
   // Rasterize at the destination size; animate only composited transforms and opacity.
-  const layer=origin?document.createElement('img'):cloneBookImage(cover);
-  if(origin){if(origin.blob)setBlobImage(layer,origin.blob);else if(origin.src)layer.src=origin.src;else copyBookImageSource(layer,cover)}
+  const bridge=origin?.bridge;
+  const layer=bridge?.cover||(origin?document.createElement('img'):cloneBookImage(cover));
+  if(origin&&!bridge){if(origin.blob)setBlobImage(layer,origin.blob);else if(origin.src)layer.src=origin.src;else copyBookImageSource(layer,cover)}
   layer.removeAttribute('loading');layer.removeAttribute('id');layer.alt='';layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'fixed',left:left+'px',top:top+'px',width:width+'px',height:height+'px',maxWidth:'none',maxHeight:'none',objectFit:'contain',pointerEvents:'none',zIndex:'950',transformOrigin:'top left',willChange:'transform',borderRadius:'0',margin:'0'});
   const initial='translate3d('+(from.left-left)+'px,'+(from.top-top)+'px,0) scale('+(from.width/width)+','+(from.height/height)+')';
@@ -1773,13 +1804,14 @@ function openBook(id,origin=null){
   layer.style.transform=initial;
   target.style.visibility='hidden';reader.style.opacity='0';
   document.body.append(layer);
-  const clear=()=>{layer.remove();target.style.visibility='';reader.style.opacity='';reader.style.willChange=''};
+  const clear=()=>{disposeSurpriseBridge(origin);layer.remove();target.style.visibility='';reader.style.opacity='';reader.style.willChange=''};
   reader.style.willChange='opacity';
   requestAnimationFrame(()=>{
     if(active!==bookAtOpen||readerClosing||!target.isConnected){clear();return}
-    const timing={duration:BOOK_OPEN_DURATION,easing:BOOK_OPEN_EASING,fill:'both'};
+    const timing={duration:bridge?520:BOOK_OPEN_DURATION,easing:BOOK_OPEN_EASING,fill:'both'};
+    if(bridge)bridge.surface.animate([{opacity:1},{opacity:0}],timing);
     const flight=layer.animate([{transform:initial},{transform:'translate3d(0,0,0) scale(1)'}],timing);
-    const fade=reader.animate([{opacity:0},{opacity:1}],timing);
+    const fade=reader.animate(bridge?[{opacity:1},{opacity:1}]:[{opacity:0},{opacity:1}],timing);
     flight.finished.catch(()=>{}).finally(()=>{
       if(active!==bookAtOpen||readerClosing){fade.cancel();clear();return}
       // Reveal the decoded page only after the moving cover reaches its destination.
