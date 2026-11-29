@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.217"><meta name="storybook-build-commit" content="c72cbf4238dd5859ea88ad556fb5207abcb8f641"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.218"><meta name="storybook-build-commit" content="cf0d500f465bfdf866ab792190f6d6f6e1f4d083"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -146,18 +146,15 @@ header h1{margin:0}.header-actions{display:flex;align-items:center;gap:9px}#sett
 @media(prefers-reduced-motion:reduce){#githubTokenCreationLink{transition:none}#githubTokenCreationLink:active{transform:none}}
 
 #offlineSettings .offline-total{display:grid;gap:5px;padding:14px;background:#f0e2cb;border:1px solid #dec9ae;border-radius:12px;color:#503824}
-#offlineSize{font-size:27px}
+#storageUsage{font-size:27px}
 #offlineSettings .storage-breakdown{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;margin:6px 0 0}
 #offlineSettings .storage-breakdown dd{margin:0;text-align:right;font-weight:650}
-#offlineSettings .storage-origin{display:grid;gap:6px;margin:12px 0;padding:12px;border:1px solid #dec9ae;border-radius:12px}
-#offlineSettings .storage-origin progress{width:100%;height:8px;accent-color:#795436}
-#offlineSettings .storage-origin progress[hidden]{display:none}
-#offlineSettings .storage-origin p{margin:0}
 #offlineSettings .storage-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
 #offlineSettings .storage-info{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;min-height:30px;margin:0;padding:0;border:1px solid #dec9ae;border-radius:50%;background:#fffaf1;color:#795436}
 #offlineSettings .storage-info::before{content:'';position:absolute;inset:-7px;border-radius:50%}
 #offlineSettings .storage-info svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #offlineSettings .storage-help{font-size:13px;line-height:1.5;margin:6px 0 0;padding:10px 12px;border:1px solid #dec9ae;border-radius:10px;background:#fffaf1;color:#503824}
+#offlineSettings .storage-help p{margin:0}
 #offlineSettings .storage-help p+p{margin-top:8px}
 #offlineSettings .storage-help[hidden]{display:none}
 #offlineFeedback:empty{display:none}
@@ -807,17 +804,14 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
       <div class="settings-section-body">
         <div id="offlineLoading" role="status" aria-live="polite" hidden><span class="offline-spinner" aria-hidden="true"></span><span>Buchspeicher werden geprüft …</span></div>
         <div id="offlineResults" hidden>
-        <div class="offline-total"><small>Gespeicherte Bücher</small><strong id="offlineSize">–</strong><span id="offlineCount"></span>
-          <dl class="storage-breakdown"><dt>Produktion</dt><dd id="offlineProductionSize">–</dd><dt>Test</dt><dd id="offlineTestSize">–</dd></dl>
-        </div>
-        <div class="storage-origin">
-          <div class="storage-heading"><strong>Browser-Speicher</strong><button id="storageInfo" class="storage-info" type="button" aria-label="Informationen zur Speicherübersicht" aria-expanded="false" aria-controls="storageHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button></div>
-          <dl class="storage-breakdown"><dt>Webanwendung (Cache)</dt><dd id="offlineAppSize">–</dd><dt>Belegt gesamt</dt><dd id="storageUsage">–</dd><dt>Speicherkontingent</dt><dd id="storageQuota">–</dd><dt>Rechnerisch verfügbar</dt><dd id="storageAvailable">–</dd></dl>
-          <progress id="storageUsageBar" max="100" value="0" aria-label="Anteil des belegten Speicherkontingents" hidden></progress>
+        <div class="offline-total">
+          <div class="storage-heading"><strong>Belegter Speicher</strong><button id="storageInfo" class="storage-info" type="button" aria-label="Informationen zur Speicherübersicht" aria-expanded="false" aria-controls="storageHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button></div>
+          <strong id="storageUsage">–</strong>
+          <dl class="storage-breakdown"><dt>Bücher (Produktion)</dt><dd id="offlineProductionSize">–</dd><dt>Bücher (Test)</dt><dd id="offlineTestSize">–</dd><dt>Webanwendung (Cache)</dt><dd id="offlineAppSize">–</dd></dl>
           <div id="storageHelp" class="storage-help" hidden>
-            <p><strong>Bücher:</strong> Geschätzte Datengröße der lokal gespeicherten Bücher, ohne Datenbank-Overhead. Gelöschte Bücher können erneut heruntergeladen werden.</p>
-            <p><strong>Webanwendung:</strong> Größe der gespeicherten App-Dateien (HTML, Symbole und weitere App-Dateien) in den Production- und Test-Caches, ohne Browser-Overhead. Nicht die Größe der installierten Android-App.</p>
-            <p><strong>Browser-Speicher:</strong> Schätzung für Produktion und Test gemeinsam, einschließlich weiterer Website-Daten. Das Kontingent ist kein garantierter freier Gerätespeicher. Andere Browserprofile und Websites sind nicht einsehbar.</p>
+            <p><strong>Gesamt:</strong> Browser-Schätzung aller Website-Daten in diesem Browserprofil. Kann von der Summe der Einzelwerte abweichen.</p>
+            <p><strong>Bücher:</strong> Geschätzte Datengröße ohne Datenbank-Overhead. Gelöschte Bücher können erneut heruntergeladen werden.</p>
+            <p><strong>Webanwendung:</strong> Gespeicherte App-Dateien beider Umgebungen, nicht die Größe der installierten Android-App.</p>
           </div>
         </div>
         <h3 class="offline-books-heading">Offline-Bücher</h3>
@@ -1976,18 +1970,11 @@ async function measureAppShell(){
 }
 async function refreshBrowserStorage(){
   const storage=navigator.storage;
-  const usage=$('storageUsage'),quota=$('storageQuota'),available=$('storageAvailable'),bar=$('storageUsageBar');
-  usage.textContent=quota.textContent=available.textContent='Nicht verfügbar';bar.hidden=true;
+  const usage=$('storageUsage');
+  usage.textContent='Nicht verfügbar';
   $('offlineAppSize').textContent=offlineFormat(await measureAppShell());
   if(typeof storage?.estimate==='function'){
-    try{
-      const estimate=await storage.estimate();
-      usage.textContent=offlineFormat(estimate.usage);quota.textContent=offlineFormat(estimate.quota);
-      if(Number.isFinite(estimate.usage)&&estimate.usage>=0&&Number.isFinite(estimate.quota)&&estimate.quota>0){
-        available.textContent=offlineFormat(Math.max(0,estimate.quota-estimate.usage));
-        bar.value=Math.min(100,100*estimate.usage/estimate.quota);bar.hidden=false;
-      }
-    }catch{}
+    try{usage.textContent=offlineFormat((await storage.estimate()).usage)}catch{}
   }
 }
 function offlineNames(){return bookStorage.names()}
@@ -2000,8 +1987,6 @@ function syncOfflineSelection(){
 }
 function renderOfflineRows(){
   const list=$('offlineList');list.replaceChildren();
-  $('offlineSize').textContent=offlineSummary(offlineRows,offlineFailedNames.size>0);
-  $('offlineCount').textContent=offlineRows.length+' Bücher'+(offlineFailedNames.size?' (unvollständig)':'');
   $('offlineProductionSize').textContent=offlineSummary(offlineRows.filter(r=>r.name===OFFLINE_DB_NAMES[0]),offlineFailedNames.has(OFFLINE_DB_NAMES[0]));
   $('offlineTestSize').textContent=offlineSummary(offlineRows.filter(r=>r.name===OFFLINE_DB_NAMES[1]),offlineFailedNames.has(OFFLINE_DB_NAMES[1]));
   for(const name of [...new Set([...OFFLINE_DB_NAMES,...offlineRows.map(r=>r.name)])]){
