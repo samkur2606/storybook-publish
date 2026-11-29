@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.205"><meta name="storybook-build-commit" content="db5069ee563613ea048e926edfd9af860daa7800"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.206"><meta name="storybook-build-commit" content="542e550f391f729b1e428cbf2cbad882456074c3"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -962,16 +962,21 @@ $('githubTokenCreationLink').addEventListener('click',event=>{
 addEventListener('pageshow',renderTestModeSettings);
 
 const LEGACY_TEST_MODE_CODE_KEY='storybook.app.test-code.v1';
-const TEST_MODE_CODE_DB='storybook.app.test-code';
+const TEST_MODE_CODE_DB='storybook-test-activation';
 const TEST_MODE_CODE_STORE='activation';
 const TEST_MODE_CODE_RECORD='code';
 
 async function accessTestCodeStore(mode,action){
   const db=await new Promise((resolve,reject)=>{
     const request=indexedDB.open(TEST_MODE_CODE_DB,1);
-    request.onupgradeneeded=()=>request.result.createObjectStore(TEST_MODE_CODE_STORE);
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error);
+    let blocked=false;
+    request.onupgradeneeded=()=>{
+      if(blocked){request.transaction.abort();return}
+      if(!request.result.objectStoreNames.contains(TEST_MODE_CODE_STORE))request.result.createObjectStore(TEST_MODE_CODE_STORE);
+    };
+    request.onblocked=()=>{blocked=true;reject(Error('Freischaltungsspeicher ist blockiert.'))};
+    request.onsuccess=()=>{const db=request.result;if(blocked){db.close();return}db.onversionchange=()=>db.close();resolve(db)};
+    request.onerror=()=>reject(request.error||Error('Freischaltungsspeicher nicht erreichbar.'));
   });
   try{
     return await new Promise((resolve,reject)=>{
