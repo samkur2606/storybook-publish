@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.234"><meta name="storybook-build-commit" content="7d6b69c82ee5eacc784cff9c38fd0234bf75b2c8"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.235"><meta name="storybook-build-commit" content="2672b6cdc622a7621f837d775911891e52c0644e"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -711,10 +711,8 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 #surpriseCovers[data-count="1"]{max-width:190px}
 #surpriseCovers[data-count="2"]{max-width:330px}
 .surprise-slot{display:grid;place-items:center;width:100%;aspect-ratio:9/19.5;min-width:0;position:relative}
-.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;outline:2px solid transparent;outline-offset:3px;transform-origin:center}
-.surprise-slot img.highlighted{outline:4px solid #b58a45;outline-offset:3px;box-shadow:0 0 0 7px #d3a54826,0 0 12px #b58a453d;position:relative;z-index:1}
-.surprise-slot img.chosen{outline-color:#b58a45}
-.surprise-slot img.chosen{position:relative;z-index:1;box-shadow:0 5px 16px #50382430}
+.surprise-slot img{display:block;width:94%;max-height:100%;aspect-ratio:9/16;object-fit:contain;border-radius:6px;transform-origin:center}
+.surprise-slot img.highlighted,.surprise-slot img.chosen{position:relative;z-index:1}
 #surpriseResult{display:grid;justify-items:center;gap:6px;margin-top:12px;min-height:0}
 #surpriseTitle{font-size:clamp(16px,4.7vw,21px);font-weight:650;margin:0;line-height:1.3;overflow-wrap:anywhere}
 #surpriseTitle:empty{display:none}
@@ -1589,18 +1587,25 @@ async function revealSurprise(chosen,items){
     await Promise.all(images.map((image,i)=>animate(image,[{opacity:0,transform:'translateY(10px) scale(.93)'},{opacity:1,transform:'none'}],{duration:480,delay:i*100,easing:'ease-out',fill:'both'})));
     if(cancelled||!dialog.open)return false;
     const route=surpriseHighlightRoute(images.length,images.indexOf(selectedImage));
-    // Switch the outline instantly at a constant pace; never move the covers or slow the sequence.
+    // Shift visual depth at a constant pace without outlines, glow or layout movement.
+    const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.64,boxShadow:marked?'0 6px 12px #50382440':'0 0 0 #50382400'});
+    let previous=-1;
     for(const index of route){
       if(cancelled||!dialog.open)return false;
       for(const [i,image] of images.entries())image.classList.toggle('highlighted',i===index);
-      await Promise.all(images.map((image,i)=>animate(image,[{transform:i===index?'scale(1.05)':'scale(1)',opacity:i===index?1:.72},{transform:i===index?'scale(1.05)':'scale(1)',opacity:i===index?1:.72}],{duration:220})));
+      await Promise.all(images.map((image,i)=>{
+        const from=previous<0?{transform:'scale(1)',opacity:1,boxShadow:'0 0 0 #50382400'}:focusStyle(i===previous);
+        const to=focusStyle(i===index);
+        return animate(image,[{...from,offset:0},{...to,offset:.55},{...to,offset:1}],{duration:220,easing:'ease-out',fill:'forwards'});
+      }));
+      previous=index;
     }
     if(cancelled||!dialog.open)return false;
     for(const image of images)image.classList.remove('highlighted');
     selectedImage.classList.add('chosen');title.textContent=chosen.book.title;hint.textContent='Gleich beginnt unsere Geschichte …';
     await Promise.all([
-      animate(selectedImage,[{transform:'scale(1)'},{transform:'scale(1.26)'}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
-      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[{opacity:1,transform:'scale(1)'},{opacity:.4,transform:'scale(.88)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
+      animate(selectedImage,[focusStyle(true),{transform:'scale(1.26)',opacity:1,boxShadow:'0 8px 18px #50382440'}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
+      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.4,transform:'scale(.88)',boxShadow:'0 0 0 #50382400'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
     ]);
     if(cancelled||!dialog.open)return false;
     await animate(title,[{opacity:1},{opacity:1}],{duration:750});
