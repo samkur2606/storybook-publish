@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.240"><meta name="storybook-build-commit" content="e6b1e76b7ad04324c570358978d33e705cc8576b"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.241"><meta name="storybook-build-commit" content="4a7e4916927fa8d368b8d40c54c4c8fc76fb7f17"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1601,27 +1601,28 @@ async function revealSurprise(chosen,items){
     const route=surpriseHighlightRoute(images.length,images.indexOf(selectedImage));
     const neutral={transform:'scale(1)',opacity:1};
     const focusStyle=marked=>({transform:marked?'scale(1.12)':'scale(1)',opacity:marked?1:.72});
-    // One uninterrupted compositor-friendly timeline per cover. Each focus transition
-    // lasts 350 ms; intermediate positions rest for 300 ms, the final one flows into the reveal.
-    if(route.length){
+    // Only intermediate positions use the ordinary spotlight. The final movement
+    // starts from the previous complete beat and goes straight to the chosen state.
+    const intermediate=route.slice(0,-1);
+    if(intermediate.length){
       await Promise.all(images.map((image,i)=>{
         const frames=[{...neutral,offset:0,easing:'cubic-bezier(.4,0,.2,1)'}];
-        // Reserve complete intermediate beats; the final focus flows directly into the reveal.
-        const duration=(route.length-1)*650+350;
-        route.forEach((index,step)=>{
+        const duration=intermediate.length*650;
+        intermediate.forEach((index,step)=>{
           const state=focusStyle(i===index);
           frames.push({...state,offset:(step*650+350)/duration,easing:'linear'});
-          if(step<route.length-1)frames.push({...state,offset:(step+1)*650/duration,easing:'cubic-bezier(.4,0,.2,1)'});
+          frames.push({...state,offset:(step+1)*650/duration,easing:'cubic-bezier(.4,0,.2,1)'});
         });
         return animate(image,frames,{duration,fill:'forwards'});
       }));
     }
     if(cancelled||!dialog.open)return false;
+    const previous=intermediate[intermediate.length-1];
     selectedImage.classList.add('chosen');result.classList.add('revealed');
-    await Promise.all([
-      animate(selectedImage,[route.length?focusStyle(true):neutral,{transform:'scale(1.26)',opacity:1}],{duration:650,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'}),
-      ...images.filter(image=>image!==selectedImage).map(image=>animate(image,[focusStyle(false),{opacity:.48,transform:'scale(.88)'}],{duration:650,easing:'ease-in-out',fill:'forwards'}))
-    ]);
+    await Promise.all(images.map((image,i)=>animate(image,[
+      intermediate.length?focusStyle(i===previous):neutral,
+      image===selectedImage?{transform:'scale(1.26)',opacity:1}:{opacity:.48,transform:'scale(.88)'}
+    ],{duration:800,easing:'cubic-bezier(.22,.7,.25,1)',fill:'forwards'})));
     if(cancelled||!dialog.open)return false;
     await animate(title,[{opacity:1},{opacity:1}],{duration:1000});
     if(cancelled||!dialog.open)return false;
