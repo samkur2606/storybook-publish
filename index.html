@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0"><meta name="storybook-build-commit" content="c9e67519d973950431539ebe920957b49711c4e1"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.1.0"><meta name="storybook-build-commit" content="3897adc9d71131f70745230ebf8ca04940583310"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -218,6 +218,13 @@ main.library-loading #books,main.library-loading #onlineLibrary{display:none}
 #onlineLibrary{margin:0}#books:not(:empty)+#onlineLibrary{margin-top:0}
 .book-cover-wrap{display:block;position:relative}
 .book-cover-wrap img{display:block}
+.book-favorite{position:absolute;top:6px;right:6px;width:21px;height:21px;box-sizing:border-box;display:grid;place-items:center;background:#fff8ed;border:1px solid #9e7d55;border-radius:50%;color:#795436;box-shadow:0 1px 5px #26160e40;pointer-events:none}
+.book-favorite svg{display:block;width:12px;height:12px;fill:currentColor;stroke:currentColor;stroke-width:1.5}
+.shelf-selecting .book-favorite{right:auto;left:6px}
+@media(max-width:480px){.book-favorite{top:5px;right:5px;width:19px;height:19px}.shelf-selecting .book-favorite{left:5px}.book-favorite svg{width:11px;height:11px}}
+#reader #favoriteBook[aria-pressed="true"] svg{fill:currentColor}
+#reader #favoriteBook svg{transition:fill .15s}
+@media(prefers-reduced-motion:reduce){#reader #favoriteBook svg{transition:none}}
 .book-availability{position:absolute;right:10px;bottom:10px;width:23px;height:23px;display:flex;align-items:center;justify-content:center;background:#22182ce0;color:#d8f5e7;border:1px solid #b9efd273;border-radius:50%;pointer-events:none;box-shadow:0 1px 6px #0005}
 .book-availability svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -587,8 +594,6 @@ html.reader-active,body.reader-active{
 #shelfDock{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:210px;height:56px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s}
 #shelfDock[data-mode="selection"],#shelfDock[data-mode="filter"],#shelfDock[data-mode="sort"]{width:min(872px,calc(100% - 28px));border-radius:16px}
 #shelfDock[data-mode="selection"]{height:122px}
-#shelfDock[data-mode="filter"]{height:110px}
-#shelfDock[data-mode="sort"]{height:208px}
 #shelfTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-items:center;height:54px;padding-inline:8px;gap:0;transition:opacity .14s,transform .2s}
 #shelfDock[data-quick-mode="true"] #shelfTools{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* The divider occupies the boundary of the third grid slot, not a separate slot. */
@@ -627,7 +632,6 @@ html.mode-switching #settingsDialog{pointer-events:none}
 #shelfSelection label input{flex:none}
 #shelfOptionsHeading{color:#503824;font-size:15px;padding-inline-start:10px}
 #shelfFilterOptions,#shelfSortOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#shelfFilterOptions{grid-template-columns:repeat(3,minmax(0,1fr))}
 #shelfFilterOptions[hidden],#shelfSortOptions[hidden]{display:none}
 #shelfOptions button[data-filter],#shelfOptions button[data-sort]{min-height:43px;border:1px solid #d4bc9e;border-radius:10px;background:#fffaf2;color:#624529;font-size:12px;font-weight:600;padding:5px}
 #shelfOptions button[aria-pressed="true"]{background:#795436;color:#fff;border-color:#795436}
@@ -655,8 +659,11 @@ body.reader-active #shelfDock{visibility:hidden}
 #shelfOptions #shelfFilterOptions button[data-filter]{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;min-height:48px;text-align:left}
 #shelfOptions #shelfFilterOptions button[data-filter]>.action-icon{flex:0 0 17px}
 #shelfOptions #shelfFilterOptions button[data-filter]>span{flex:0 1 auto;min-width:0}
-#shelfDock[data-mode="filter"]{height:126px}
+#shelfDock[data-mode="filter"]{height:168px}
 #shelfDock[data-mode="sort"]{height:224px}
+#shelfDock:is([data-mode="filter"],[data-mode="sort"]){max-height:calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+#shelfOptions{grid-template-rows:auto minmax(0,1fr);align-content:stretch;min-height:0}
+#shelfFilterOptions,#shelfSortOptions{overflow-y:auto;overscroll-behavior:contain;min-height:0;align-content:start}
 #shelfOptions #shelfSortOptions button[data-sort]{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;min-height:48px;text-align:left}
 #shelfOptions #shelfSortOptions button[data-sort]>.action-icon{flex:0 0 17px}
 #shelfOptions #shelfSortOptions button[data-sort]>span{flex:0 1 auto;min-width:0}
@@ -698,7 +705,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 <main class="library-loading"><div class="search-area"><div class="search-wrap"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.1"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Bücher suchen …" autocomplete="off" spellcheck="false" aria-label="Bücher nach Titel suchen"><button class="clear-search" id="clearSearch" aria-label="Suche löschen" title="Suche löschen" hidden>×</button></div><div id="shelfMetaRow" class="shelf-action-row"><div class="search-meta" id="searchMeta" aria-live="polite"></div></div></div><section id="shelfActions" aria-label="Bücher verwalten" hidden>
   <div id="shelfDock" aria-label="Werkzeuge">
   <div id="shelfTools"><button type="button" id="shelfSort" aria-label="Sortieren" title="Sortieren" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></svg></button><button type="button" id="shelfFilter" aria-label="Filtern" title="Filtern" aria-expanded="false" aria-controls="shelfOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#fff8ed"/><circle cx="15" cy="17" r="2.5" fill="#fff8ed"/></svg></button><button id="shelfToggle" type="button" aria-expanded="false" aria-controls="shelfSelection" aria-label="Bücher auswählen" title="Bücher auswählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-4M11 6h10M3 12l2 2 4-4M11 12h10M3 18l2 2 4-4M11 18h10"/></svg></button><button id="quickAppMode" type="button" hidden aria-label="Modus wechseln" title="Modus wechseln"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg></button><button id="settingsBtn" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 1-2h4l1 2 2 1 2 .2 2 3.5-1.2 1.8v2l1.2 1.8-2 3.5-2-.1-2 1-1 1.8h-4L9 20l-2-1-2 .1-2-3.5 1.2-1.8v-2L3 10l2-3.5L7 6z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-  <div id="shelfOptions" inert aria-hidden="true"><div class="shelf-action-row"><strong id="shelfOptionsHeading">Filter</strong><button id="shelfOptionsClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="shelfFilterOptions" role="group" aria-label="Verfügbarkeit"><button type="button" data-filter="all"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg><span>Alle Bücher</span></button><button type="button" data-filter="offline"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>Offline</span></button><button type="button" data-filter="online"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9Z"/></svg><span>Online</span></button></div><div id="shelfSortOptions" role="group" aria-label="Sortierung" hidden><button type="button" data-sort="az"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-3 3 3 3-3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel A–Z</span></button><button type="button" data-sort="za"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-13 3-3 3 3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel Z–A</span></button><button type="button" data-sort="short"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 6v12m-3-3 3 3 3-3"/></svg><span>Kürzeste Lesedauer</span></button><button type="button" data-sort="long"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 18V6m-3 3 3-3 3 3"/></svg><span>Längste Lesedauer</span></button><button type="button" data-sort="pagesAsc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 6v12m-3-3 3 3 3-3"/></svg><span>Wenigste Seiten</span></button><button type="button" data-sort="pagesDesc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 18V6m-3 3 3-3 3 3"/></svg><span>Meiste Seiten</span></button></div></div>
+  <div id="shelfOptions" inert aria-hidden="true"><div class="shelf-action-row"><strong id="shelfOptionsHeading">Filter</strong><button id="shelfOptionsClose" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="shelfFilterOptions" role="group" aria-label="Bücher filtern"><button type="button" data-filter="all"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg><span>Alle Bücher</span></button><button type="button" data-filter="offline"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>Offline</span></button><button type="button" data-filter="online"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18h12a4 4 0 0 0 1-8 7 7 0 0 0-13-1 4.5 4.5 0 0 0 0 9Z"/></svg><span>Online</span></button><button type="button" data-filter="favorites"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.7 13.2C-0.1 8.4 6.7 1.5 12 7c5.3-5.5 12.1 1.4 7.3 6.2Z"/></svg><span>Favoriten</span></button></div><div id="shelfSortOptions" role="group" aria-label="Sortierung" hidden><button type="button" data-sort="az"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-3 3 3 3-3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel A–Z</span></button><button type="button" data-sort="za"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16m-3-13 3-3 3 3M11 10l3-6 3 6m-5-2h4M11 14h7l-7 6h7"/></svg><span>Titel Z–A</span></button><button type="button" data-sort="short"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 6v12m-3-3 3 3 3-3"/></svg><span>Kürzeste Lesedauer</span></button><button type="button" data-sort="long"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="12" r="7"/><path d="M10 8v4l2 1M20 18V6m-3 3 3-3 3 3"/></svg><span>Längste Lesedauer</span></button><button type="button" data-sort="pagesAsc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 6v12m-3-3 3 3 3-3"/></svg><span>Wenigste Seiten</span></button><button type="button" data-sort="pagesDesc"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M6 8h6M6 12h6M19 18V6m-3 3 3-3 3 3"/></svg><span>Meiste Seiten</span></button></div></div>
   <div id="shelfSelection" inert aria-hidden="true">
     <div class="shelf-action-row"><label><input type="checkbox" id="shelfSelectAll"> Alle Bücher auswählen</label><span id="shelfSelectionCount" aria-live="polite"></span><button id="shelfClose" type="button" aria-label="Auswahl abbrechen" title="Auswahl abbrechen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <div class="shelf-action-row"><button id="shelfDownload" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span id="shelfDownloadText">Laden</span></button><button id="shelfDelete" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg><span id="shelfDeleteText">Löschen</span></button></div>
@@ -714,7 +721,7 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 <section id="reader">
 <div class="reader-top"><button class="exit" id="close" aria-label="Zur Bibliothek"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="reader-title" id="readerTitle"></div><button id="more" class="reader-more" aria-label="Weitere Optionen" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h.02M12 12h.02M19 12h.02" stroke-width="3.5"/></svg></button>
 <div class="reader-options-overlay">
-<div class="toolbar menu" id="menu"><button id="downloadBook" aria-label="Buch herunterladen" title="Buch herunterladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></button><button id="spread" title="Doppelseitenansicht (Tablet quer)" aria-label="Doppelseitenansicht umschalten"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="7" height="14" rx="1.4"/><rect x="13.5" y="5" width="7" height="14" rx="1.4"/></svg></button><button id="full" title="Vollbild" aria-label="Vollbild" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button><button id="hide" title="Bedienung ausblenden" aria-label="Bedienelemente ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></button><button id="deleteBook" title="Dieses Buch vom Gerät löschen" aria-label="Gespeichertes Buch löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 4h4M7 7l1 13h8l1-13M10 11v6m4-6v6"/></svg></button></div>
+<div class="toolbar menu" id="menu"><button id="favoriteBook" type="button" aria-label="Zu Favoriten hinzufügen" title="Zu Favoriten hinzufügen" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5 4.7 13.2C-0.1 8.4 6.7 1.5 12 7c5.3-5.5 12.1 1.4 7.3 6.2Z"/></svg></button><button id="downloadBook" aria-label="Buch herunterladen" title="Buch herunterladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></button><button id="spread" title="Doppelseitenansicht (Tablet quer)" aria-label="Doppelseitenansicht umschalten"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="7" height="14" rx="1.4"/><rect x="13.5" y="5" width="7" height="14" rx="1.4"/></svg></button><button id="full" title="Vollbild" aria-label="Vollbild" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button><button id="hide" title="Bedienung ausblenden" aria-label="Bedienelemente ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></button><button id="deleteBook" title="Dieses Buch vom Gerät löschen" aria-label="Gespeichertes Buch löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 4h4M7 7l1 13h8l1-13M10 11v6m4-6v6"/></svg></button></div>
 <p id="readerStatus" role="status"></p>
 </div></div>
 <div class="viewport" id="viewport"><div class="sheet" id="sheet"></div><button id="restoreControls" aria-label="Bedienelemente einblenden" hidden></button></div>
@@ -1347,6 +1354,7 @@ function mergeShelfBooks(catalog,offlineBooks){
   }
   return [...entries.values()];
 }
+let favoriteIds=new Set(),favoritesReady=false,favoriteBusy=false;
 let shelfSelecting=false,shelfSelected=new Set(),shelfBusy=false;
 function shelfItems(){return mergeShelfBooks(onlineCatalog,books)}
 function shelfDownloadable(item){return !item.offline&&!!sessionToken}
@@ -1487,7 +1495,7 @@ function render(){
   syncShelfActions(ordered);
   $('offlineAccessNotice').hidden=!!sessionToken||!books.length;
   const visible=ordered.filter(item=>
-    (shelfFilterValue==='all'||(shelfFilterValue==='offline'?item.offline:!item.offline))&&
+    (shelfFilterValue==='all'||(shelfFilterValue==='favorites'?favoriteIds.has(item.book.id):shelfFilterValue==='offline'?item.offline:!item.offline))&&
     (item.book.title+' '+(item.book.subtitle||'')).toLocaleLowerCase('de').includes(query));
   if(shelfSelecting){const visibleIds=new Set(visible.map(item=>item.book.id));const hidden=[...shelfSelected].filter(id=>!visibleIds.has(id)).length;$('shelfSelectionCount').textContent=shelfSelected.size+' ausgewählt'+(hidden?' ('+hidden+' ausgeblendet)':'')}
   $('searchMeta').textContent=query||shelfFilterValue!=='all'
@@ -1502,8 +1510,8 @@ function render(){
   }
   if(!visible.length){
     const empty=document.createElement('div');empty.className='search-empty';
-    const heading=document.createElement('strong');heading.textContent='Kein passendes Buch gefunden';
-    const hint=document.createElement('small');hint.textContent='Ändere den Suchbegriff oder den Filter.';
+    const heading=document.createElement('strong');heading.textContent=shelfFilterValue==='favorites'&&!query?'Keine Favoriten gefunden':'Kein passendes Buch gefunden';
+    const hint=document.createElement('small');hint.textContent=shelfFilterValue==='favorites'&&!query?'Markiere ein Buch im Reader als Favorit.':'Ändere den Suchbegriff oder den Filter.';
     empty.append(heading,hint);grid.append(empty);return;
   }
   for(const item of visible){
@@ -1542,9 +1550,13 @@ function render(){
       availability.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 12 3 3 7-7"/></svg>';
       coverWrap.append(availability);
     }
+    if(favoriteIds.has(b.id)){
+      const mark=document.createElement('span');mark.className='book-favorite';mark.title='Favorit';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 2 24 21" aria-hidden="true" focusable="false"><path d="M12 20.5 4.7 13.2C-0.1 8.4 6.7 1.5 12 7c5.3-5.5 12.1 1.4 7.3 6.2Z"/></svg>';coverWrap.append(mark);
+      card.setAttribute('aria-label',card.getAttribute('aria-label')+', Favorit');
+    }
     if(shelfSelecting){
       const selected=shelfSelected.has(b.id);card.setAttribute('aria-pressed',String(selected));card.disabled=shelfBusy;
-      card.setAttribute('aria-label',b.title+(item.offline?', offline gespeichert':', online'));
+      card.setAttribute('aria-label',b.title+(item.offline?', offline gespeichert':', online')+(favoriteIds.has(b.id)?', Favorit':''));
       const mark=document.createElement('span');mark.className='shelf-select-mark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';coverWrap.append(mark);
     }
     card.append(coverWrap,title,meta);
@@ -1615,6 +1627,7 @@ function openBook(id){
   $('spread').setAttribute('aria-pressed','false');
   $('reader').classList.add('open');
   $('readerTitle').textContent=active.title;
+  syncFavoriteButton();
   $('full').hidden=document.fullscreenEnabled===false||typeof $('reader').requestFullscreen!=='function';
   syncReaderSystemBars();
   showPage();
@@ -1800,7 +1813,7 @@ $('hide').onclick=()=>setReaderControlsHidden(true);
 $('restoreControls').onclick=()=>setReaderControlsHidden(false);
 $('full').onclick=toggleReaderFullscreen;
 // Die Buchdaten werden ausschließlich in der IndexedDB gespeichert, nicht im HTML-Quelltext.
-const DB_NAME=APP_IS_TEST?'storybook-test':'storybook-production', DB_VERSION=1, STORE='books';
+const DB_NAME=APP_IS_TEST?'storybook-test':'storybook-production', DB_VERSION=2, STORE='books', FAVORITES_STORE='favorites';
 // Central book persistence boundary. Connections are scoped to one operation.
 const bookStorage=(()=>{
   function owns(name){
@@ -1815,6 +1828,7 @@ const bookStorage=(()=>{
       req.onupgradeneeded=()=>{
         if(!create||blocked){missing=!create;req.transaction.abort();return}
         if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});
+        if(!req.result.objectStoreNames.contains(FAVORITES_STORE))req.result.createObjectStore(FAVORITES_STORE,{keyPath:'id'});
       };
       req.onblocked=()=>{blocked=true;reject(Error('Speicher ist durch einen anderen Tab blockiert.'))};
       req.onerror=()=>missing?resolve(null):reject(req.error||Error('Speicher nicht erreichbar.'));
@@ -1827,16 +1841,16 @@ const bookStorage=(()=>{
       };
     });
   }
-  async function transaction(name,mode,create,action,missingValue){
+  async function transaction(name,mode,create,action,missingValue,storeName=STORE){
     const db=await open(name,create);
     if(!db){if(mode==='readonly')return missingValue;throw Error('Speicher nicht mehr vorhanden.')}
     try{
       return await new Promise((resolve,reject)=>{
-        const tx=db.transaction(STORE,mode);
+        const tx=db.transaction(storeName,mode);
         let result;
         tx.oncomplete=()=>resolve(result);
         tx.onabort=()=>reject(tx.error||Error('Speichervorgang abgebrochen.'));
-        try{action(tx.objectStore(STORE),value=>{result=value})}
+        try{action(tx.objectStore(storeName),value=>{result=value})}
         catch(error){try{tx.abort()}catch{}reject(error)}
       });
     }finally{db.close()}
@@ -1864,7 +1878,16 @@ const bookStorage=(()=>{
       };
     },[]);
   }
-  return Object.freeze({names,list,save,remove,inventory});
+  function listFavorites(){
+    return transaction(DB_NAME,'readonly',true,(store,set)=>{const req=store.getAllKeys();req.onsuccess=()=>set(req.result)},[],FAVORITES_STORE);
+  }
+  function toggleFavorite(id){
+    return transaction(DB_NAME,'readwrite',true,(store,set)=>{
+      const req=store.get(id);
+      req.onsuccess=()=>{if(req.result){store.delete(id);set(false)}else{store.put({id});set(true)}};
+    },null,FAVORITES_STORE);
+  }
+  return Object.freeze({names,list,save,remove,inventory,listFavorites,toggleFavorite});
 })();
 // Persist and render binary images; convert to Data URIs only for self-contained exports.
 function isStoredImage(value){return value instanceof Blob&&value.size>0&&/^image\//.test(value.type)}
@@ -2042,6 +2065,32 @@ $('cancelDelete').onclick=()=>{$('deleteDialog').close();pendingDeleteId=null};
 $('deleteDialog').addEventListener('close',()=>{pendingDeleteId=null});
 function deleteStoredBook(id){return bookStorage.remove(DB_NAME,[id])}
 $('confirmDelete').onclick=async()=>{const id=pendingDeleteId;if(!id)return;const btn=$('confirmDelete');btn.disabled=true;try{await deleteStoredBook(id);if(active?.id===id)await closeBook();books=books.filter(b=>b.id!==id);$('deleteDialog').close();render();if(typeof renderOnlineCatalog==='function')renderOnlineCatalog()}catch(err){alert('Das Buch konnte nicht gelöscht werden: '+err.message)}finally{btn.disabled=false}};
+function syncFavoriteButton(){
+  const button=$('favoriteBook'),selected=!!active&&favoriteIds.has(active.id);
+  const label=selected?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen';
+  button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',label);button.title=label;
+  button.disabled=!active||!favoritesReady||favoriteBusy;
+}
+async function restoreFavorites(){
+  try{favoriteIds=new Set(await bookStorage.listFavorites());favoritesReady=true}
+  catch(error){favoritesReady=false;console.warn('Favorites unavailable',error);$('shelfFeedback').textContent='Favoriten konnten nicht geladen werden.'}
+  syncFavoriteButton();
+}
+$('favoriteBook').onclick=async()=>{
+  if(!active||!favoritesReady||favoriteBusy)return;
+  const book=active;favoriteBusy=true;syncFavoriteButton();
+  try{
+    const selected=await bookStorage.toggleFavorite(book.id);
+    if(selected)favoriteIds.add(book.id);else favoriteIds.delete(book.id);
+    if(active===book){
+      $('readerStatus').textContent=selected?'Zu Favoriten hinzugefügt.':'Aus Favoriten entfernt.';
+      const svg=$('favoriteBook').querySelector('svg');
+      if(motionAllowed())svg.animate([{transform:'scale(.8)'},{transform:'scale(1.15)',offset:.6},{transform:'scale(1)'}],{duration:180,easing:'ease-out'});
+    }
+    render();
+  }catch(error){if(active===book)$('readerStatus').textContent='Favorit konnte nicht gespeichert werden.'}
+  finally{favoriteBusy=false;syncFavoriteButton()}
+};
 async function restoreBooks(){
   try{
     const saved=await bookStorage.list();
@@ -2564,7 +2613,7 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
   addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(registration=>registration.update()).catch(e=>console.warn('Offline-App nicht verfügbar:',e)));
 }
 
-Promise.all([restoreBooks(),loadOnlineCatalog()]).then(()=>{
+Promise.all([restoreBooks().then(restoreFavorites),loadOnlineCatalog()]).then(()=>{
   startupReady=true;
   render();
   $('shelfSkeleton').hidden=true;
