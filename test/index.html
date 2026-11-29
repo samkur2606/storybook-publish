@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.232"><meta name="storybook-build-commit" content="042bfc6c7f7376cc21ff28d998e2626ccc784690"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.2.0-test.233"><meta name="storybook-build-commit" content="d2b1de226fbda0c62391952cee5259698ccb7f24"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -701,7 +701,11 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
   #settingsDialog .settings-section::details-content{transition:none!important}
 }
 #surpriseDialog{box-sizing:border-box;width:min(560px,92vw);max-width:92vw;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:clamp(16px,5vw,28px);border:1px solid #d4bc9e;border-radius:22px;background:#fff8ed;color:#503824;text-align:center;box-shadow:0 12px 40px #50382430;overflow:auto}
-#surpriseDialog::backdrop{background:#50382465}
+#surpriseDialog::backdrop{background:#50382465;transition:background-color 600ms cubic-bezier(.25,.1,.25,1)}
+#surpriseDialog.surprise-handoff{overflow:visible;background:transparent;border-color:transparent;box-shadow:none}
+#surpriseDialog.surprise-handoff::backdrop{background:transparent}
+#surpriseDialog.surprise-handoff>.surprise-content{pointer-events:none}
+#surpriseDialog .surprise-content{display:flow-root}
 #surpriseHeading{font-size:clamp(20px,5.6vw,27px);margin:0 0 12px}
 #surpriseCovers{display:grid;grid-template-columns:repeat(var(--surprise-count,3),minmax(0,1fr));align-items:center;justify-items:center;gap:clamp(6px,1.8vw,12px);min-height:0;position:relative;isolation:isolate;width:100%;margin-inline:auto}
 #surpriseCovers[data-count="1"]{max-width:190px}
@@ -753,9 +757,9 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
   </div>
 </div>
 <dialog id="surpriseDialog" aria-labelledby="surpriseHeading">
-  <h2 id="surpriseHeading">Unsere nächste Geschichte</h2>
+  <div class="surprise-content"><h2 id="surpriseHeading">Unsere nächste Geschichte</h2>
   <div id="surpriseCovers" aria-hidden="true"></div>
-  <div id="surpriseResult"><p id="surpriseTitle" aria-live="polite"></p><p id="surpriseHint">Eine Geschichte wird entdeckt …</p></div>
+  <div id="surpriseResult"><p id="surpriseTitle" aria-live="polite"></p><p id="surpriseHint">Eine Geschichte wird entdeckt …</p></div></div>
 </dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsHeading">
   <div class="settings-toolbar">
@@ -1544,29 +1548,21 @@ function surpriseHighlightRoute(count,selectedIndex){
 }
 function disposeSurpriseBridge(origin){
   const bridge=origin?.bridge;if(!bridge)return;
-  bridge.surface.remove();bridge.cover.remove();releaseBlobImage(bridge.cover);origin.bridge=null;
+  origin.bridge=null;
+  for(const animation of bridge.animations)animation.cancel();
+  bridge.cover.remove();releaseBlobImage(bridge.cover);
+  bridge.selected.style.visibility='';
+  bridge.dialog.classList.remove('surprise-handoff');
+  if(bridge.dialog.open)bridge.dialog.close();
+  bridge.cleanup();
 }
-async function prepareSurpriseBridge(dialog,selected,rect){
-  const bounds=dialog.getBoundingClientRect();
-  const surface=document.createElement('div');surface.setAttribute('aria-hidden','true');
-  Object.assign(surface.style,{position:'fixed',inset:'0',zIndex:'948',pointerEvents:'none',background:'#50382465'});
-  const panel=document.createElement('div'),style=getComputedStyle(dialog);
-  Object.assign(panel.style,{position:'absolute',left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px',boxSizing:'border-box',background:style.background,border:style.border,borderRadius:style.borderRadius,boxShadow:style.boxShadow,overflow:'hidden'});
-  const elements=[dialog.querySelector('h2'),...dialog.querySelectorAll('.surprise-slot img'),dialog.querySelector('#surpriseTitle'),dialog.querySelector('#surpriseHint')];
-  for(const node of elements){
-    if(!node||node===selected)continue;
-    const r=node.getBoundingClientRect(),css=getComputedStyle(node),copy=node.tagName==='IMG'?cloneBookImage(node):document.createElement('div');
-    if(node.tagName!=='IMG')copy.textContent=node.textContent;
-    Object.assign(copy.style,{position:'absolute',left:(r.left-bounds.left)+'px',top:(r.top-bounds.top)+'px',width:r.width+'px',height:r.height+'px',margin:'0',padding:'0',border:'0',boxSizing:'border-box',font:css.font,lineHeight:css.lineHeight,color:css.color,textAlign:'center',opacity:css.opacity,borderRadius:css.borderRadius,objectFit:'contain'});
-    panel.append(copy);
-  }
-  surface.append(panel);
+async function prepareSurpriseBridge(dialog,selected,rect,cleanup){
   const cover=cloneBookImage(selected);cover.alt='';cover.setAttribute('aria-hidden','true');
-  Object.assign(cover.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',maxWidth:'none',maxHeight:'none',margin:'0',borderRadius:'6px',objectFit:'contain',pointerEvents:'none',zIndex:'950',willChange:'transform',transformOrigin:'top left'});
-  document.body.append(surface,cover);
-  // Decode the exact flight image while the original dialog is still visible.
+  Object.assign(cover.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',maxWidth:'none',maxHeight:'none',margin:'0',borderRadius:'6px',objectFit:'contain',pointerEvents:'none',zIndex:'950',willChange:'transform',transformOrigin:'top left',visibility:'hidden'});
+  dialog.append(cover);
   if(typeof cover.decode==='function')await Promise.race([cover.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,150))]);
-  return {surface,cover};
+  const preventCancel=event=>event.preventDefault();dialog.addEventListener('cancel',preventCancel);
+  return {dialog,cover,selected,cleanup:()=>{dialog.removeEventListener('cancel',preventCancel);cleanup()},animations:[]};
 }
 async function revealSurprise(chosen,items){
   if(!motionAllowed())return true;
@@ -1574,7 +1570,8 @@ async function revealSurprise(chosen,items){
   const alternatives=shuffleSurpriseItems(items.filter(item=>item.book.id!==chosen.book.id)).slice(0,2);
   const previews=shuffleSurpriseItems([chosen,...alternatives]);
   const animations=[];
-  let selectedImage,cancelled=false;
+  let selectedImage,cancelled=false,retained=false;
+  const cleanup=()=>{for(const animation of animations)animation.cancel();covers.replaceChildren();title.textContent='';hint.textContent=''};
   const cancel=()=>{cancelled=true;for(const animation of animations)animation.cancel()};
   const animate=(element,frames,options)=>{const animation=element.animate(frames,options);animations.push(animation);return animation.finished.catch(()=>{})};
   dialog.addEventListener('cancel',cancel);
@@ -1611,10 +1608,11 @@ async function revealSurprise(chosen,items){
     const blob=imageUrls.get(selectedImage)?.blob;
     const src=blob?null:(selectedImage.currentSrc||selectedImage.src);
     const origin={rect,blob,src};
-    if(chosen.offline&&!readerFullscreenPreferred)origin.bridge=await prepareSurpriseBridge(dialog,selectedImage,rect);
+    if(chosen.offline&&!readerFullscreenPreferred)origin.bridge=await prepareSurpriseBridge(dialog,selectedImage,rect,cleanup);
     if(cancelled||!dialog.open){disposeSurpriseBridge(origin);return false}
+    retained=!!origin.bridge;
     return origin;
-  }finally{dialog.removeEventListener('cancel',cancel);for(const animation of animations)animation.cancel();if(dialog.open)dialog.close();covers.replaceChildren();title.textContent='';hint.textContent=''}
+  }finally{dialog.removeEventListener('cancel',cancel);if(!retained){if(dialog.open)dialog.close();cleanup()}}
 }
 $('surpriseBook').onclick=async()=>{
   if(surpriseBusy||shelfBusy||importingBooks||modeSwitchPending||active||readerClosing||shelfSelecting||shelfPanel)return;
@@ -1627,7 +1625,7 @@ $('surpriseBook').onclick=async()=>{
     if(!current){$('shelfFeedback').textContent='Das ausgewählte Buch ist gerade nicht verfügbar.';return}
     if(current.offline)openBook(current.book.id,origin===true?null:origin);else await downloadOnlineBook(current.book,{propagate:true,openOrigin:origin===true?null:origin});
     if(active?.id===current.book.id){surpriseSeen.add(current.book.id);lastSurpriseId=current.book.id}
-  }catch(error){$('shelfFeedback').textContent='Das Überraschungsbuch konnte nicht geöffnet werden.'}
+  }catch(error){disposeSurpriseBridge(origin);$('shelfFeedback').textContent='Das Überraschungsbuch konnte nicht geöffnet werden.'}
   finally{if(!active)disposeSurpriseBridge(origin);surpriseBusy=false;syncSurpriseButton(shelfItems())}
 };
 addEventListener('online',()=>{if(startupReady)syncSurpriseButton(shelfItems())});
@@ -1803,7 +1801,7 @@ function openBook(id,origin=null){
   if(!width||!height||from.bottom<=0||from.top>=innerHeight){releaseBlobImage(layer);fallback();return}
   layer.style.transform=initial;
   target.style.visibility='hidden';reader.style.opacity='0';
-  document.body.append(layer);
+  if(!bridge)document.body.append(layer);
   const controls=bridge?[...reader.querySelectorAll('.reader-top,.reader-nav')]:[];
   for(const control of controls)control.style.opacity='0';
   const clear=()=>{disposeSurpriseBridge(origin);layer.remove();target.style.visibility='';reader.style.opacity='';reader.style.willChange='';for(const control of controls)control.style.opacity='';if(bridge&&active===bookAtOpen&&!readerClosing){syncReaderSystemBars();$('close').focus({preventScroll:true})}};
@@ -1811,7 +1809,17 @@ function openBook(id,origin=null){
   requestAnimationFrame(()=>{
     if(active!==bookAtOpen||readerClosing||!target.isConnected){clear();return}
     const timing={duration:bridge?600:BOOK_OPEN_DURATION,easing:bridge?'cubic-bezier(.25,.1,.25,1)':BOOK_OPEN_EASING,fill:'both'};
-    if(bridge)bridge.surface.animate([{opacity:1},{opacity:0}],timing);
+    if(bridge){
+      // Stay in the original top layer for the entire flight. No duplicated backdrop or panel.
+      const dialog=bridge.dialog,content=dialog.querySelector('.surprise-content');
+      bridge.selected.style.visibility='hidden';layer.style.visibility='visible';
+      dialog.classList.add('surprise-handoff');
+      bridge.animations.push(
+        dialog.animate([{backgroundColor:'#fff8ed',borderColor:'#d4bc9e',boxShadow:'0 12px 40px #50382430'},{backgroundColor:'transparent',borderColor:'transparent',boxShadow:'0 12px 40px transparent'}],timing),
+        content.animate([{opacity:1},{opacity:0}],timing)
+      );
+      // The native backdrop is removed once, revealing the synchronized reader fade; no brown overlay is recreated.
+    }
     const controlFades=controls.map(control=>control.animate([{opacity:0,offset:0},{opacity:0,offset:.7},{opacity:1,offset:1}],{duration:timing.duration,easing:'linear',fill:'both'}));
     const flight=layer.animate([{transform:initial},{transform:'translate3d(0,0,0) scale(1)'}],timing);
     const fade=reader.animate([{opacity:0},{opacity:1}],timing);
