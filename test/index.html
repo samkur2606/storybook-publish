@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.204"><meta name="storybook-build-commit" content="3259ad3a7ec310f5894abee4310862016f6666b2"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.0.0-test.205"><meta name="storybook-build-commit" content="db5069ee563613ea048e926edfd9af860daa7800"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1744,29 +1744,81 @@ $('restoreControls').onclick=()=>setReaderControlsHidden(false);
 $('full').onclick=toggleReaderFullscreen;
 // Die Buchdaten werden ausschließlich in der IndexedDB gespeichert, nicht im HTML-Quelltext.
 const DB_NAME=APP_IS_TEST?'storybook-test':'storybook-production', DB_VERSION=1, STORE='books';
-let dbPromise;
-function openDatabase(){
-  if(!('indexedDB' in window))return Promise.reject(Error('IndexedDB ist in diesem Browser nicht verfügbar.'));
-  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    let req=indexedDB.open(DB_NAME,DB_VERSION);
-    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};
-    let blocked=false;
-    req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return}db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};
-    req.onerror=()=>reject(req.error||Error('Datenbank konnte nicht geöffnet werden.'));
-    req.onblocked=()=>{blocked=true;reject(Error('Datenbank wird von einem anderen Tab blockiert.'))};
-  }).catch(e=>{dbPromise=null;throw e});
-  return dbPromise;
-}
-async function saveBook(book){
-  let db=await openDatabase();
-  return new Promise((resolve,reject)=>{
-    let tx=db.transaction(STORE,'readwrite');
-    tx.objectStore(STORE).put(book);
-    tx.oncomplete=resolve;
-    tx.onerror=()=>reject(tx.error||Error('Speichern fehlgeschlagen.'));
-    tx.onabort=()=>reject(tx.error||Error('Speichern abgebrochen.'));
-  });
-}
+// Central book persistence boundary. Connections are scoped to one operation.
+const bookStorage=(()=>{
+  function owns(name){
+    return OFFLINE_DB_NAMES.includes(name)||/^MeinMaerchenregal_Buecher(?:_[A-Za-z0-9-]+)*$/.test(name);
+  }
+  function open(name,create){
+    return new Promise((resolve,reject)=>{
+      if(!owns(name)){reject(Error('Unbekannter Buchspeicher.'));return}
+      if(!('indexedDB' in window)){reject(Error('IndexedDB ist in diesem Browser nicht verfügbar.'));return}
+      const req=create?indexedDB.open(name,DB_VERSION):indexedDB.open(name);
+      let missing=false,blocked=false;
+      req.onupgradeneeded=()=>{
+        if(!create||blocked){missing=!create;req.transaction.abort();return}
+        if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});
+      };
+      req.onblocked=()=>{blocked=true;reject(Error('Speicher ist durch einen anderen Tab blockiert.'))};
+      req.onerror=()=>missing?resolve(null):reject(req.error||Error('Speicher nicht erreichbar.'));
+      req.onsuccess=()=>{
+        const db=req.result;
+        if(blocked){db.close();return}
+        if(!db.objectStoreNames.contains(STORE)){db.close();if(create)reject(Error('Buchspeicher fehlt.'));else resolve(null);return}
+        db.onversionchange=()=>db.close();
+        resolve(db);
+      };
+    });
+  }
+  async function transaction(name,mode,create,action,missingValue){
+    const db=await open(name,create);
+    if(!db){if(mode==='readonly')return missingValue;throw Error('Speicher nicht mehr vorhanden.')}
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction(STORE,mode);
+        let result;
+        tx.oncomplete=()=>resolve(result);
+        tx.onabort=()=>reject(tx.error||Error('Speichervorgang abgebrochen.'));
+        try{action(tx.objectStore(STORE),value=>{result=value})}
+        catch(error){try{tx.abort()}catch{}reject(error)}
+      });
+    }finally{db.close()}
+  }
+  async function names(){
+    const known=[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES];
+    try{
+      if(typeof indexedDB.databases==='function'){
+        const entries=await indexedDB.databases();
+        return {names:[...new Set([...OFFLINE_DB_NAMES,...entries.map(d=>d.name).filter(n=>typeof n==='string'&&owns(n))])],limited:false};
+      }
+    }catch{}
+    return {names:known,limited:true};
+  }
+  function list(){
+    return transaction(DB_NAME,'readonly',true,(store,set)=>{const req=store.getAll();req.onsuccess=()=>set(req.result)},[]);
+  }
+  function save(book){
+    return transaction(DB_NAME,'readwrite',true,store=>{store.put(book)});
+  }
+  function remove(name,keys){
+    return transaction(name,'readwrite',false,store=>{for(const key of keys)store.delete(key)});
+  }
+  function inventory(name,describe){
+    return transaction(name,'readonly',false,(store,set)=>{
+      const rows=[],req=store.openCursor();
+      set(rows);
+      req.onsuccess=()=>{
+        const cursor=req.result;
+        if(!cursor)return;
+        try{rows.push(describe(cursor.primaryKey,cursor.value))}
+        catch(error){try{store.transaction.abort()}catch{}return}
+        cursor.continue();
+      };
+    },[]);
+  }
+  return Object.freeze({names,list,save,remove,inventory});
+})();
+function saveBook(book){return bookStorage.save(book)}
 $('deleteBook').onclick=()=>{if(active){setReaderMenu(false);askDelete(active.id)}};
 const settingsDialog=$('settingsDialog');
 // Some mobile keyboards reduce only the visual viewport. Keep dialog actions scrollable above them.
@@ -1809,27 +1861,9 @@ let offlineRows=[],offlineSelected=new Set(),offlineBusy=false;
 function offlineMode(name){return name===OFFLINE_DB_NAMES[0]?'Produktion':name===OFFLINE_DB_NAMES[1]?'Test':'Älterer Speicher: '+name}
 function offlineBytes(value){try{return new Blob([JSON.stringify(value)]).size}catch{return null}}
 function offlineFormat(bytes){return (bytes/1000000).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB'}
-async function offlineNames(){
-  if(typeof indexedDB.databases!=='function')return {names:[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES],limited:true};
-  try{const entries=await indexedDB.databases();return {names:[...new Set([...OFFLINE_DB_NAMES,...entries.map(d=>d.name).filter(n=>typeof n==='string'&&/^MeinMaerchenregal_Buecher(?:_[A-Za-z0-9-]+)*$/.test(n))])],limited:false}}
-  catch{return {names:[...OFFLINE_DB_NAMES,...LEGACY_OFFLINE_DB_NAMES],limited:true}}
-}
-function openOfflineExisting(name){
-  return new Promise((resolve,reject)=>{
-    const req=indexedDB.open(name);let missing=false,blocked=false;
-    req.onupgradeneeded=()=>{missing=true;req.transaction.abort()};
-    req.onblocked=()=>{blocked=true;reject(Error('Speicher ist blockiert.'))};
-    req.onerror=()=>missing?resolve(null):reject(req.error||Error('Speicher nicht erreichbar.'));
-    req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return}if(!db.objectStoreNames.contains(STORE)){db.close();resolve(null);return}db.onversionchange=()=>db.close();resolve(db)};
-  });
-}
-async function readOfflineRows(name){
-  const db=await openOfflineExisting(name);if(!db)return [];
-  try{return await new Promise((resolve,reject)=>{
-    const rows=[],tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).openCursor();
-    req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const v=cursor.value;rows.push({name,key:cursor.primaryKey,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(cursor.primaryKey),bytes:offlineBytes(v),invalid:!valid(v)});cursor.continue()};
-    tx.oncomplete=()=>resolve(rows);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Lesen fehlgeschlagen.'));
-  })}finally{db.close()}
+function offlineNames(){return bookStorage.names()}
+function readOfflineRows(name){
+  return bookStorage.inventory(name,(key,v)=>({name,key,title:typeof v?.title==='string'&&v.title.trim()?v.title:String(key),bytes:offlineBytes(v),invalid:!valid(v)}));
 }
 function syncOfflineSelection(){
   const all=$('offlineSelectAll');all.checked=offlineRows.length>0&&offlineSelected.size===offlineRows.length;all.indeterminate=offlineSelected.size>0&&offlineSelected.size<offlineRows.length;all.disabled=offlineBusy||!offlineRows.length;
@@ -1871,11 +1905,7 @@ async function refreshOffline(message=''){
 $('offlineSettings').addEventListener('toggle',()=>{if($('offlineSettings').open&&settingsDialog.open)refreshOffline()});
 $('offlineRefresh').onclick=()=>refreshOffline();
 $('offlineSelectAll').onchange=()=>{offlineSelected=new Set($('offlineSelectAll').checked?offlineRows:[]);renderOfflineRows()};
-async function removeOfflineRows(name,rows){
-  const db=await openOfflineExisting(name);if(!db)throw Error('Speicher nicht mehr vorhanden.');
-  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);for(const row of rows)store.delete(row.key);tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Löschen fehlgeschlagen.'))})}
-  finally{db.close()}
-}
+function removeOfflineRows(name,rows){return bookStorage.remove(name,rows.map(row=>row.key))}
 $('offlineDelete').onclick=async()=>{
   if(offlineBusy||!offlineSelected.size)return;
   if(importingBooks){$('offlineFeedback').textContent='Bitte warte, bis der Buchdownload beendet ist.';return}
@@ -1889,16 +1919,11 @@ let pendingDeleteId=null;
 function askDelete(id){let b=books.find(x=>x.id===id);if(!b)return;pendingDeleteId=id;$('deleteBookLabel').textContent='Möchtest du „'+b.title+'“ wirklich aus deinem Bücherregal entfernen?';$('deleteDialog').showModal()}
 $('cancelDelete').onclick=()=>{$('deleteDialog').close();pendingDeleteId=null};
 $('deleteDialog').addEventListener('close',()=>{pendingDeleteId=null});
-async function deleteStoredBook(id){let db=await openDatabase();return new Promise((resolve,reject)=>{let tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('Löschen fehlgeschlagen'));tx.onabort=()=>reject(tx.error||Error('Löschen abgebrochen'))})}
+function deleteStoredBook(id){return bookStorage.remove(DB_NAME,[id])}
 $('confirmDelete').onclick=async()=>{const id=pendingDeleteId;if(!id)return;const btn=$('confirmDelete');btn.disabled=true;try{await deleteStoredBook(id);if(active?.id===id)await closeBook();books=books.filter(b=>b.id!==id);$('deleteDialog').close();render();if(typeof renderOnlineCatalog==='function')renderOnlineCatalog()}catch(err){alert('Das Buch konnte nicht gelöscht werden: '+err.message)}finally{btn.disabled=false}};
 async function restoreBooks(){
   try{
-    let db=await openDatabase();
-    let saved=await new Promise((resolve,reject)=>{
-      let tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).getAll();
-      r.onsuccess=()=>resolve(r.result);
-      r.onerror=()=>reject(r.error);
-    });
+    const saved=await bookStorage.list();
     for(let b of saved){try{add(b)}catch(e){console.warn('Ungültiges gespeichertes Buch',e)}}
     if(!saved.length)render();
   }catch(e){
