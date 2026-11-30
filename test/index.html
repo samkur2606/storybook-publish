@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.0-test.261"><meta name="storybook-build-commit" content="785a5ddc4fc1e74ba5a63d5d94c12b5cab232a5c"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.1-test.264"><meta name="storybook-build-commit" content="6d8f4b2a3bdb757d2fb99f2fe35607dfcb2e528c"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -2637,9 +2637,9 @@ function bytesToBase64(bytes) {
 function base64ToBytes(str) {
   return Uint8Array.from(atob(str),c=>c.charCodeAt(0));
 }
-async function githubRequest(path,token,signal) {
+async function githubRequest(path,token,signal,accept='application/vnd.github+json') {
   const response=await fetch(PRIVATE_API+path,{
-    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
+    headers:{Authorization:'Bearer '+token,Accept:accept,'X-GitHub-Api-Version':'2022-11-28'},
     cache:'no-store',redirect:'follow',signal
   });
   if(response.status===401||response.status===403)throw Error('GitHub-Zugang abgelaufen oder nicht berechtigt');
@@ -2870,11 +2870,9 @@ function renderOnlineCatalog(){
   render();
 }
 async function fetchOnlineCatalog(ref,token,signal){
-  const response=await githubRequest(catalogPath(ref),token,signal);
-  const payload=await response.json();
-  if(payload.encoding!=='base64'||typeof payload.content!=='string')throw Error('Unbekanntes GitHub-Dateiformat');
-  const bytes=base64ToBytes(payload.content.replace(/\s/g,''));
-  const catalog=JSON.parse(new TextDecoder().decode(bytes));
+  // Raw Contents media type also supports catalogs above the 1 MiB inline JSON limit.
+  const response=await githubRequest(catalogPath(ref),token,signal,'application/vnd.github.raw+json');
+  const catalog=await response.json();
   if(catalog.schemaVersion!==3||!Array.isArray(catalog.books))throw Error('Unbekannte Katalogversion');
   return catalog.books.filter(b=>b&&typeof b.id==='string'&&typeof b.title==='string'&&
     Number.isSafeInteger(b.zipSize)&&b.zipSize>0&&b.zipSize<=100*1024*1024&&
