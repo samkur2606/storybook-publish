@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.1-test.269"><meta name="storybook-build-commit" content="d59be8b704cde403f95611081d3753314c5d0f3d"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.2-test.270"><meta name="storybook-build-commit" content="027bd99a14710cee9baa14e1d47fa10c7c480263"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1416,7 +1416,19 @@ const imageUrlObserver=new MutationObserver(records=>{
 });
 imageUrlObserver.observe(document.body,{childList:true,subtree:true});
 // Vorlesedauer aus book.json; keine unzuverlässige Berechnung aus der Seitenzahl.
-function readingMinutes(b){const n=b?.readingMinutes;return typeof n==='number'&&Number.isFinite(n)&&n>0&&n<=240?Math.ceil(n):null}
+var StorybookDomain = (function(exports) {
+  "use strict";
+  function readingMinutes(book) {
+    const minutes = book?.readingMinutes;
+    return typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0 && minutes <= 240 ? Math.ceil(minutes) : null;
+  }
+  exports.readingMinutes = readingMinutes;
+  Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+  return exports;
+})({});
+
+const readingMinutes = StorybookDomain.readingMinutes;
+
 let startupReady=false;
 const titleSorter=new Intl.Collator('de',{sensitivity:'base',numeric:true});
 function visibleBookStatus(status){
