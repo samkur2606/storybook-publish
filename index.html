@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.2"><meta name="storybook-build-commit" content="94099360675fb1d6a3c7ad3c5f7dd1be6d617070"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.4.3"><meta name="storybook-build-commit" content="0a8d53f0747b8684252e0038eca20d92d0100a86"><title>Mein Bücherregal</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1422,7 +1422,66 @@ var StorybookDomain = (function(exports) {
     const minutes = book?.readingMinutes;
     return typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0 && minutes <= 240 ? Math.ceil(minutes) : null;
   }
+  const versionPattern = /^\d+\.\d+\.\d+$/;
+  const versionSorter = new Intl.Collator("en", { numeric: true });
+  function visibleBookStatus(status, isTest) {
+    return status === void 0 || status === "released" || isTest && status === "preview";
+  }
+  function selectCatalogBooks(entries, isTest) {
+    const selected = /* @__PURE__ */ new Map();
+    for (const book of entries) {
+      if (!visibleBookStatus(book.status, isTest)) continue;
+      const current = selected.get(book.id);
+      if (!current) {
+        selected.set(book.id, book);
+        continue;
+      }
+      if (!isTest) continue;
+      const nextVersion = book.version;
+      const currentVersion = current.version;
+      const order = typeof nextVersion === "string" && versionPattern.test(nextVersion) && typeof currentVersion === "string" && versionPattern.test(currentVersion) ? versionSorter.compare(nextVersion, currentVersion) : 0;
+      if (order > 0 || order === 0 && current.status === "preview" && book.status !== "preview") {
+        selected.set(book.id, book);
+      }
+    }
+    return [...selected.values()];
+  }
+  const titleSorter = new Intl.Collator("de", { sensitivity: "base", numeric: true });
+  function mergeShelfBooks(catalog, offlineBooks, isTest) {
+    const entries = new Map(catalog.map((book) => [book.id, { book, offline: false }]));
+    for (const book of offlineBooks) {
+      if (!visibleBookStatus(book.status, isTest)) continue;
+      const previous = entries.get(book.id)?.book;
+      if (isTest && previous && previous.zipSha256 !== book.catalogZipSha256) continue;
+      const displayed = previous ? { ...book, status: previous.status } : book;
+      entries.set(book.id, { book: displayed, offline: true });
+    }
+    return [...entries.values()];
+  }
+  function compareShelfItems(a, b, sort) {
+    const title = () => titleSorter.compare(a.book.title, b.book.title) || String(a.book.id).localeCompare(String(b.book.id));
+    if (sort === "za") return -title();
+    if (sort === "short" || sort === "long") {
+      const x = readingMinutes(a.book), y = readingMinutes(b.book);
+      if (x === null || y === null) return x === y ? title() : x === null ? 1 : -1;
+      return (sort === "long" ? y - x : x - y) || title();
+    }
+    if (sort === "pagesAsc" || sort === "pagesDesc") {
+      const x = a.offline ? a.book.pages.length : a.book.pageCount;
+      const y = b.offline ? b.book.pages.length : b.book.pageCount;
+      return (sort === "pagesDesc" ? y - x : x - y) || title();
+    }
+    return title();
+  }
+  function visibleShelfItems(items, normalizedQuery, filter, favoriteIds) {
+    return items.filter((item) => (filter === "all" || (filter === "favorites" ? favoriteIds.has(item.book.id) : filter === "offline" ? item.offline : !item.offline)) && (item.book.title + " " + (item.book.subtitle || "")).toLocaleLowerCase("de").includes(normalizedQuery));
+  }
+  exports.compareShelfItems = compareShelfItems;
+  exports.mergeShelfBooks = mergeShelfBooks;
   exports.readingMinutes = readingMinutes;
+  exports.selectCatalogBooks = selectCatalogBooks;
+  exports.visibleBookStatus = visibleBookStatus;
+  exports.visibleShelfItems = visibleShelfItems;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});
@@ -1430,44 +1489,9 @@ var StorybookDomain = (function(exports) {
 const readingMinutes = StorybookDomain.readingMinutes;
 
 let startupReady=false;
-const titleSorter=new Intl.Collator('de',{sensitivity:'base',numeric:true});
-function visibleBookStatus(status){
-  return status===undefined||status==='released'||(APP_IS_TEST&&status==='preview');
-}
-const bookVersionPattern=/^\d+\.\d+\.\d+$/;
-const bookVersionSorter=new Intl.Collator('en',{numeric:true});
-function selectCatalogBooks(entries){
-  const selected=new Map();
-  for(const book of entries){
-    if(!visibleBookStatus(book.status))continue;
-    const current=selected.get(book.id);
-    if(!current){
-      selected.set(book.id,book);
-      continue;
-    }
-    if(!APP_IS_TEST)continue;
-    const comparable=[book.version,current.version].every(version=>typeof version==='string'&&bookVersionPattern.test(version));
-    const versionOrder=comparable
-      ?bookVersionSorter.compare(book.version,current.version)
-      :0;
-    if(versionOrder>0||(versionOrder===0&&current.status==='preview'&&book.status!=='preview')){
-      selected.set(book.id,book);
-    }
-  }
-  return [...selected.values()];
-}
-function mergeShelfBooks(catalog,offlineBooks){
-  const entries=new Map(catalog.map(book=>[book.id,{book,offline:false}]));
-  for(const book of offlineBooks){
-    if(!visibleBookStatus(book.status))continue;
-    const online=entries.get(book.id)?.book;
-    // Reuse a Test download only when it matches the selected catalog entry.
-    if(APP_IS_TEST&&online&&online.zipSha256!==book.catalogZipSha256)continue;
-    const displayed=online?{...book,status:online.status}:book;
-    entries.set(book.id,{book:displayed,offline:true});
-  }
-  return [...entries.values()];
-}
+function visibleBookStatus(status){return StorybookDomain.visibleBookStatus(status,APP_IS_TEST)}
+function selectCatalogBooks(entries){return StorybookDomain.selectCatalogBooks(entries,APP_IS_TEST)}
+function mergeShelfBooks(catalog,offlineBooks){return StorybookDomain.mergeShelfBooks(catalog,offlineBooks,APP_IS_TEST)}
 let favoriteIds=new Set(),favoritesReady=false,favoriteBusy=false;
 let shelfSelecting=false,shelfSelected=new Set(),shelfBusy=false;
 function shelfItems(){return mergeShelfBooks(onlineCatalog,books)}
@@ -1650,20 +1674,7 @@ function animateShelfReorder(){
     animation.finished.catch(()=>{}).finally(()=>clone.remove());
   }
 }
-function compareShelfItems(a,b){
-  const title=()=>titleSorter.compare(a.book.title,b.book.title)||String(a.book.id).localeCompare(String(b.book.id));
-  if(shelfSortValue==='za')return -title();
-  if(shelfSortValue==='short'||shelfSortValue==='long'){
-    const x=readingMinutes(a.book),y=readingMinutes(b.book);
-    if(x===null||y===null)return x===y?title():x===null?1:-1;
-    return (shelfSortValue==='long'?y-x:x-y)||title();
-  }
-  if(shelfSortValue==='pagesAsc'||shelfSortValue==='pagesDesc'){
-    const x=a.offline?a.book.pages.length:a.book.pageCount,y=b.offline?b.book.pages.length:b.book.pageCount;
-    return (shelfSortValue==='pagesDesc'?y-x:x-y)||title();
-  }
-  return title();
-}
+function compareShelfItems(a,b){return StorybookDomain.compareShelfItems(a,b,shelfSortValue)}
 function refreshShelfSelection(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const selectedIds=new Set([...shelfSelected].map(String));
@@ -1697,9 +1708,7 @@ $('shelfDelete').onclick=async()=>{
   finally{shelfBusy=false;$('shelfFeedback').textContent=succeeded+' lokale Bücher gelöscht.'+(errors.length?' Fehlgeschlagen: '+errors.join('; '):'');renderOnlineCatalog()}
 };
 function visibleShelfItems(items,query=$('search').value.trim().toLocaleLowerCase('de')){
-  return items.filter(item=>
-    (shelfFilterValue==='all'||(shelfFilterValue==='favorites'?favoriteIds.has(item.book.id):shelfFilterValue==='offline'?item.offline:!item.offline))&&
-    (item.book.title+' '+(item.book.subtitle||'')).toLocaleLowerCase('de').includes(query));
+  return StorybookDomain.visibleShelfItems(items,query,shelfFilterValue,favoriteIds);
 }
 function surpriseCandidates(items=shelfItems()){
   return visibleShelfItems(items).filter(item=>item.offline||(navigator.onLine!==false&&!!sessionToken));
