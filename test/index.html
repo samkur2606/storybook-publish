@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.5.0-test.363"><meta name="storybook-build-commit" content="44c5c0e30784cf30b21d511e8094ffea6bd959f2"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.5.0-test.364"><meta name="storybook-build-commit" content="5dd3808d2b22de1e0c99d3566432e555c592a4be"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -810,20 +810,20 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 .local-preview-fallback:focus-visible{outline:2px solid #664729;outline-offset:3px}
 .local-preview-fallback:active{background:#e8d8c3}
 .local-preview-folder{display:block;width:88px;height:88px;margin:0 auto 18px;color:#795436}
-.local-preview-paper{transform:translateY(0) rotate(7deg);transform-origin:25px 27px;transform-box:view-box}
+.local-preview-paper{transform:translateY(-3px) rotate(7deg);transform-origin:25px 27px;transform-box:view-box}
 @media(prefers-reduced-motion:no-preference){
- .local-preview-picker[open]{animation:localPreviewIn .4s cubic-bezier(.22,.8,.25,1) both}
- .local-preview-picker[open]::backdrop{animation:localPreviewBackdropIn .4s ease-out both}
- .local-preview-picker[data-phase="opening"] .local-preview-paper{animation:localPreviewPaper 1.5s cubic-bezier(.22,.8,.25,1) both}
- .local-preview-picker[data-phase="opening"] .local-preview-folder-flap{animation:localPreviewFlap 1.5s ease-in-out both;transform-origin:50% 85%;transform-box:fill-box}
+ .local-preview-picker[open]{animation:localPreviewIn .45s cubic-bezier(.2,.65,.25,1) both}
+ .local-preview-picker[open]::backdrop{animation:localPreviewBackdropIn .45s ease-in-out both}
+ .local-preview-picker[data-phase="opening"] .local-preview-paper{animation:localPreviewPaper .65s cubic-bezier(.4,0,.2,1) .38s both}
+ .local-preview-picker[data-phase="opening"] .local-preview-folder-flap{animation:localPreviewFlap .68s cubic-bezier(.4,0,.2,1) .32s both;transform-origin:50% 85%;transform-box:fill-box}
  .local-preview-picker[data-phase="leaving"]{animation:localPreviewOut .18s ease-in both}
  .local-preview-picker[data-phase="leaving"]::backdrop{animation:localPreviewBackdropOut .18s ease-in both}
- @keyframes localPreviewIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+ @keyframes localPreviewIn{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
  @keyframes localPreviewOut{to{opacity:0;transform:translateY(8px) scale(.985)}}
  @keyframes localPreviewBackdropIn{from{opacity:0}to{opacity:1}}
  @keyframes localPreviewBackdropOut{to{opacity:0}}
- @keyframes localPreviewPaper{0%,26%{transform:translateY(9px) rotate(0)}60%,100%{transform:translateY(-3px) rotate(7deg)}}
- @keyframes localPreviewFlap{0%,26%{transform:scaleY(.9)}60%,100%{transform:scaleY(1)}}
+ @keyframes localPreviewPaper{from{transform:translateY(9px) rotate(0)}to{transform:translateY(-3px) rotate(7deg)}}
+ @keyframes localPreviewFlap{from{transform:scaleY(.9)}to{transform:scaleY(1)}}
 }
 </style></head><body>
 
