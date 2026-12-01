@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.380"><meta name="storybook-build-commit" content="0b82afda79455bdeae198318ad7fec395c0c497d"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.381"><meta name="storybook-build-commit" content="bd264838949656e08c9de1d02ce4f70ae6f60906"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -231,7 +231,7 @@ main.library-loading #books,main.library-loading #onlineLibrary{display:none}
 .brand-icon{width:37px;height:37px;border-radius:10px;flex:none}
 header h1{display:flex;align-items:center;gap:11px}
 /* Warm cream & walnut bookshelf: daylight surfaces, restrained wood accents. */
-:root{color-scheme:light;--cream:#f8f2e7;--paper:#fffaf1;--walnut:#503824;--wood:#795436;--muted:#796b59;--edge:#decbb1;--gold:#c79653;--soft:#f0e2cb}
+:root{color-scheme:light;--cream:#f8f2e7;--paper:#fffaf1;--walnut:#503824;--wood:#795436;--muted:#796b59;--edge:#decbb1;--gold:#c79653;--soft:#f0e2cb;--motion-enter:520ms;--motion-exit:460ms;--motion-ease:cubic-bezier(.35,0,.2,1)}
 html,body{background:var(--cream);color:var(--walnut)}
 body{background:linear-gradient(180deg,#efe2cf 0,#f8f2e7 210px,#fbf7ef 100%);background-attachment:fixed}
 header h1{color:#3d2a1c;letter-spacing:-.35px}
@@ -592,11 +592,12 @@ html.reader-active,body.reader-active{
 }
 
 /* Shared motion: keep the originating action and its expanded tools in one surface. */
-#shelfDock{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:58px;height:58px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s}
-#shelfDock[data-mode="tools"]{width:420px;height:68px}
+#shelfDock{--shelf-tools-width:420px;--shelf-available-width:calc(100vw - 28px);--dock-motion-duration:var(--motion-enter);position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:58px;height:58px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden}
+#shelfDock[data-mode="tools"]{width:var(--shelf-tools-width);height:68px}
+#shelfDock[data-mode=""]{--dock-motion-duration:var(--motion-exit)}
 #shelfDock[data-mode="selection"],#shelfDock[data-mode="filter"],#shelfDock[data-mode="sort"]{width:min(872px,calc(100% - 28px));border-radius:16px}
 #shelfDock[data-mode="selection"]{height:122px}
-#shelfTools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;justify-items:center;height:66px;padding-inline:5px;gap:0;transition:opacity .14s,transform .2s}
+#shelfTools{position:absolute;right:0;bottom:0;width:calc(min(var(--shelf-tools-width),var(--shelf-available-width)) - 2px);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;justify-items:center;height:66px;padding-inline:5px;gap:0;transition:opacity .28s var(--motion-ease),transform .36s var(--motion-ease)}
 #shelfDock[data-quick-mode="true"] #shelfTools{grid-template-columns:repeat(8,minmax(0,1fr))}
 /* The divider occupies the boundary of the fourth grid slot, not a separate slot. */
 #shelfTools::after{content:"";grid-column:4;grid-row:1;justify-self:end;align-self:center;width:1px;height:22px;background:#d8c4a5;opacity:.8;transform:translateX(.5px);pointer-events:none}
@@ -623,12 +624,12 @@ html.reader-active,body.reader-active{
 #shelfTools button svg,#shelfOptionsClose svg,#shelfClose svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #shelfTools button:disabled{opacity:.4}
 #shelfTools .shelf-active-tool{background:#ecdbc1}
-#shelfDock[data-quick-mode="true"][data-mode="tools"]{width:480px}
-#shelfDock[data-local-preview="true"][data-mode="tools"]{width:540px}
+#shelfDock[data-quick-mode="true"]{--shelf-tools-width:480px}
+#shelfDock[data-local-preview="true"]{--shelf-tools-width:540px}
 #shelfTools #quickAppMode[hidden]{display:none}
 #shelfTools button{width:100%;max-width:60px;min-width:0;height:58px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border-radius:20px}
 #shelfTools .shelf-tool-label{font-size:11px;line-height:1.2;font-weight:400;white-space:nowrap;letter-spacing:0;color:#80664e}
-@media(max-width:350px){#shelfDock{max-width:calc(100% - 16px);right:max(8px,env(safe-area-inset-right))}#shelfTools{padding-inline:3px}#shelfDock[data-quick-mode="true"] #shelfSort .shelf-tool-label{font-size:0}#shelfDock[data-quick-mode="true"] #shelfSort .shelf-tool-label::after{content:"Sort.";font-size:11px}}
+@media(max-width:350px){#shelfDock{--shelf-available-width:calc(100vw - 16px);max-width:calc(100% - 16px);right:max(8px,env(safe-area-inset-right))}#shelfTools{padding-inline:3px}#shelfDock[data-quick-mode="true"] #shelfSort .shelf-tool-label{font-size:0}#shelfDock[data-quick-mode="true"] #shelfSort .shelf-tool-label::after{content:"Sort.";font-size:11px}}
 #shelfTools #quickAppMode{transition:background-color .15s ease,transform .15s ease}
 #shelfTools #quickAppMode:active:not(:disabled){background:#ecdbc1}
 @media(prefers-reduced-motion:reduce){#shelfTools #quickAppMode{transition:none}}
@@ -644,10 +645,11 @@ html.reader-active,body.reader-active{
 #settingsDialog .quick-action-options button[aria-pressed="true"]{--quick-action-surface:#795436;background:var(--quick-action-surface);color:#fff;border-color:#795436}
 #settingsDialog .quick-action-options button:focus-visible{outline:2px solid #b17c3f;outline-offset:2px}
 #shelfLauncher{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#shelfDock{transform-origin:bottom right;transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,transform .30s cubic-bezier(.22,.8,.25,1)}
+#shelfDock{transform-origin:bottom right}
 #shelfDock[data-holding="true"][data-mode=""],#shelfDock[data-holding="true"]:not([data-mode]){width:min(872px,calc(100% - 28px));height:68px;border-radius:16px;background:#fff8ed;border-color:#d8c4a5}
-#shelfDock{transition:width .30s cubic-bezier(.22,.8,.25,1),height .30s cubic-bezier(.22,.8,.25,1),border-radius .30s,background-color .30s,border-color .30s}
-#shelfLauncher{left:auto;width:58px;transition:opacity .15s,transform .25s,background-color .30s,color .30s}
+#shelfDock{transition:width var(--dock-motion-duration) var(--motion-ease),height var(--dock-motion-duration) var(--motion-ease),border-radius var(--dock-motion-duration) var(--motion-ease),background-color .30s,border-color .30s}
+#shelfDock[data-holding="true"]{--dock-motion-duration:300ms}
+#shelfLauncher{left:auto;width:58px;transition:opacity .28s var(--motion-ease),transform .36s var(--motion-ease),background-color .30s,color .30s}
 #shelfLauncher[data-quick-pending="true"]{background:transparent;color:#624529;--launcher-icon-surface:#fff8ed}
 #shelfDock[data-holding="true"]:has(#shelfLauncher[data-quick-confirmed="true"]){background:#ecdbc1;border-color:#c4a37b;transition-duration:.30s,.30s,.30s,.10s,.10s}
 #shelfLauncher[data-quick-confirmed="true"]{--launcher-icon-surface:#ecdbc1}
@@ -682,44 +684,44 @@ html.reader-active,body.reader-active{
 /* Keep book actions and app actions on evenly distributed rows when width is limited. */
 @media(max-width:420px){
  #shelfDock[data-quick-mode="false"][data-mode="tools"]{height:126px}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools{height:124px;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#surpriseBook{grid-column:1 / span 3;grid-row:1}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#shelfSort{grid-column:4 / span 3;grid-row:1}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#shelfFilter{grid-column:7 / span 3;grid-row:1}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#shelfToggle{grid-column:10 / span 3;grid-row:1}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#openReadingHistory{grid-column:1 / span 4;grid-row:2}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#settingsBtn{grid-column:5 / span 4;grid-row:2}
- #shelfDock[data-quick-mode="false"][data-mode="tools"] #shelfTools>#shelfToolsClose{grid-column:9 / span 4;grid-row:2}
+ #shelfDock[data-quick-mode="false"] #shelfTools{height:124px;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+ #shelfDock[data-quick-mode="false"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#surpriseBook{grid-column:1 / span 3;grid-row:1}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#shelfSort{grid-column:4 / span 3;grid-row:1}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#shelfFilter{grid-column:7 / span 3;grid-row:1}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#shelfToggle{grid-column:10 / span 3;grid-row:1}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#openReadingHistory{grid-column:1 / span 4;grid-row:2}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#settingsBtn{grid-column:5 / span 4;grid-row:2}
+ #shelfDock[data-quick-mode="false"] #shelfTools>#shelfToolsClose{grid-column:9 / span 4;grid-row:2}
  body>main.shelf-tools-open:has(#shelfDock[data-quick-mode="false"][data-mode="tools"]){padding-bottom:max(var(--shelf-bottom),calc(152px + env(safe-area-inset-bottom)))}
 }
 @media(max-width:480px){
  #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"]{height:126px}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools{height:124px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#surpriseBook{grid-column:1 / span 1;grid-row:1}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#shelfSort{grid-column:2 / span 1;grid-row:1}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#shelfFilter{grid-column:3 / span 1;grid-row:1}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#shelfToggle{grid-column:4 / span 1;grid-row:1}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#openReadingHistory{grid-column:1 / span 1;grid-row:2}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#quickAppMode{grid-column:2 / span 1;grid-row:2}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#settingsBtn{grid-column:3 / span 1;grid-row:2}
- #shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"] #shelfTools>#shelfToolsClose{grid-column:4 / span 1;grid-row:2}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools{height:124px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#surpriseBook{grid-column:1 / span 1;grid-row:1}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#shelfSort{grid-column:2 / span 1;grid-row:1}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#shelfFilter{grid-column:3 / span 1;grid-row:1}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#shelfToggle{grid-column:4 / span 1;grid-row:1}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#openReadingHistory{grid-column:1 / span 1;grid-row:2}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#quickAppMode{grid-column:2 / span 1;grid-row:2}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#settingsBtn{grid-column:3 / span 1;grid-row:2}
+ #shelfDock[data-quick-mode="true"][data-local-preview="false"] #shelfTools>#shelfToolsClose{grid-column:4 / span 1;grid-row:2}
  body>main.shelf-tools-open:has(#shelfDock[data-quick-mode="true"][data-local-preview="false"][data-mode="tools"]){padding-bottom:max(var(--shelf-bottom),calc(152px + env(safe-area-inset-bottom)))}
 }
 @media(max-width:540px){
  #shelfDock[data-local-preview="true"][data-mode="tools"]{height:126px}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools{height:124px;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#surpriseBook{grid-column:1 / span 4;grid-row:1}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#localPreview{grid-column:5 / span 4;grid-row:1}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#shelfSort{grid-column:9 / span 4;grid-row:1}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#shelfFilter{grid-column:13 / span 4;grid-row:1}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#shelfToggle{grid-column:17 / span 4;grid-row:1}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#openReadingHistory{grid-column:1 / span 5;grid-row:2}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#quickAppMode{grid-column:6 / span 5;grid-row:2}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#settingsBtn{grid-column:11 / span 5;grid-row:2}
- #shelfDock[data-local-preview="true"][data-mode="tools"] #shelfTools>#shelfToolsClose{grid-column:16 / span 5;grid-row:2}
+ #shelfDock[data-local-preview="true"] #shelfTools{height:124px;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+ #shelfDock[data-local-preview="true"] #shelfTools::after{grid-column:1 / -1;grid-row:1;width:90%;height:1px;justify-self:center;align-self:end;transform:none}
+ #shelfDock[data-local-preview="true"] #shelfTools>#surpriseBook{grid-column:1 / span 4;grid-row:1}
+ #shelfDock[data-local-preview="true"] #shelfTools>#localPreview{grid-column:5 / span 4;grid-row:1}
+ #shelfDock[data-local-preview="true"] #shelfTools>#shelfSort{grid-column:9 / span 4;grid-row:1}
+ #shelfDock[data-local-preview="true"] #shelfTools>#shelfFilter{grid-column:13 / span 4;grid-row:1}
+ #shelfDock[data-local-preview="true"] #shelfTools>#shelfToggle{grid-column:17 / span 4;grid-row:1}
+ #shelfDock[data-local-preview="true"] #shelfTools>#openReadingHistory{grid-column:1 / span 5;grid-row:2}
+ #shelfDock[data-local-preview="true"] #shelfTools>#quickAppMode{grid-column:6 / span 5;grid-row:2}
+ #shelfDock[data-local-preview="true"] #shelfTools>#settingsBtn{grid-column:11 / span 5;grid-row:2}
+ #shelfDock[data-local-preview="true"] #shelfTools>#shelfToolsClose{grid-column:16 / span 5;grid-row:2}
  body>main.shelf-tools-open:has(#shelfDock[data-local-preview="true"][data-mode="tools"]){padding-bottom:max(var(--shelf-bottom),calc(152px + env(safe-area-inset-bottom)))}
 }
 @media(prefers-reduced-motion:reduce){#shelfLauncher{transition:none}}
@@ -730,7 +732,7 @@ html.mode-switching #settingsDialog{pointer-events:none}
 
 
 #shelfDock:not([data-mode="tools"]) #shelfTools{opacity:0;transform:translateY(8px);pointer-events:none}
-#shelfSelection,#shelfOptions{position:absolute;inset:7px 9px;width:auto;max-width:none;transform:translateY(10px);background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s;display:grid;align-content:start;gap:4px}
+#shelfSelection,#shelfOptions{position:absolute;inset:7px 9px;width:auto;max-width:none;transform:translateY(10px);background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;opacity:0;pointer-events:none;transition:opacity .28s var(--motion-ease),transform .36s var(--motion-ease);display:grid;align-content:start;gap:4px}
 #shelfDock[data-mode="selection"] #shelfSelection,#shelfDock[data-mode="filter"] #shelfOptions,#shelfDock[data-mode="sort"] #shelfOptions{opacity:1;transform:none;pointer-events:auto;transition-delay:.12s}
 #shelfSelection #shelfClose,#shelfOptionsClose{width:44px;height:44px;min-height:44px;flex:none}
 #shelfSelectionCount{text-align:right;min-width:0}
@@ -748,8 +750,8 @@ body.reader-active #shelfDock{visibility:hidden}
 @keyframes shelfMarkIn{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
 @keyframes settingsPageIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @keyframes settingsPageOut{from{transform:var(--page-dialog-exit-from,translateX(0))}to{transform:translateX(100%)}}
-#settingsDialog[open],#readingHistoryDialog[open]{animation:settingsPageIn .52s cubic-bezier(.35,0,.2,1) both}
-#settingsDialog[open].settings-leaving,#readingHistoryDialog[open].settings-leaving{animation:settingsPageOut .46s cubic-bezier(.35,0,.2,1) both}
+#settingsDialog[open],#readingHistoryDialog[open]{animation:settingsPageIn var(--motion-enter) var(--motion-ease) both}
+#settingsDialog[open].settings-leaving,#readingHistoryDialog[open].settings-leaving{animation:settingsPageOut var(--motion-exit) var(--motion-ease) both}
 #settingsDialog::backdrop{background:transparent}
 .shelf-entering .shelf-select-mark{animation:shelfMarkIn .18s ease-out both}
 #shelfTools button:active,#shelfSelection button:active,#shelfOptions button:active{transform:scale(.97)}
