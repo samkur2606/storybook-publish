@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.377"><meta name="storybook-build-commit" content="787ec55f8ee6c99d306f4c04b076d9d18597ee4a"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.378"><meta name="storybook-build-commit" content="eda83b28ca80e05fb4418071e5f187daeb42eb88"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -358,9 +358,10 @@ body>header{padding-top:max(var(--shelf-top),env(safe-area-inset-top))}
 body>main{padding-bottom:max(var(--shelf-bottom),env(safe-area-inset-bottom))}
 button{-webkit-appearance:none;appearance:none}
 .clear-search{min-width:44px;min-height:44px}
-#settingsDialog{height:calc(100dvh - var(--keyboard-overlap,0px))}
+#settingsDialog,#readingHistoryDialog{height:calc(100dvh - var(--keyboard-overlap,0px))}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
-dialog:not(#settingsDialog){
+/* Full-page dialogs cover the viewport; only compact modals reserve outer safe-area space. */
+dialog:not(#settingsDialog,#readingHistoryDialog){
   max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--keyboard-overlap,0px) - 24px);
   inset-block:env(safe-area-inset-top) max(env(safe-area-inset-bottom),var(--keyboard-overlap,0px));
   overflow:auto;overscroll-behavior:contain;
@@ -869,9 +870,9 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 .reading-history-trigger svg,.reading-hero svg,.reading-cover svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .reading-history-trigger:active{background:#e8d8c3}
 .reading-history-trigger:disabled{opacity:.5}
-#readingHistoryDialog{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#f8f2e7;color:#503824;overflow:auto;overscroll-behavior:contain}
+#readingHistoryDialog{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#f8f2e7;color:#503824;overflow:auto;overscroll-behavior:contain}
 #readingHistoryDialog::backdrop{background:transparent}
-.reading-history-page{box-sizing:border-box;max-width:680px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));display:grid;gap:18px}
+.reading-history-page{box-sizing:border-box;max-width:680px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:18px}
 .reading-history-header{display:flex;align-items:center;gap:12px;min-width:0}
 .reading-history-header h2{flex:1;margin:0;font-size:clamp(21px,5.5vw,28px)}
 .reading-period{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #d4bc9e;border-radius:12px;background:#efe3d2}
