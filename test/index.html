@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.384"><meta name="storybook-build-commit" content="2f5c51513bcb1e9700fa8ca20c4ad04968d3c303"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.6.0-test.385"><meta name="storybook-build-commit" content="9462f78f369e2da9009b9852083ada639a601e6e"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -625,14 +625,13 @@ html.reader-active,body.reader-active{
 #shelfTools button,#shelfOptionsClose,#shelfSelection #shelfClose{display:grid;place-items:center;flex:none;width:48px;height:48px;min-height:44px;padding:0;border:0;background:transparent;border-radius:24px;color:#624529;box-shadow:none}
 #shelfTools button svg,#shelfOptionsClose svg,#shelfClose svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #shelfTools button:disabled{opacity:.4}
-#shelfTools .shelf-active-tool{transition:background-color .18s var(--motion-ease)}
-#shelfDock[data-mode="tools"] #shelfTools .shelf-active-tool{background:#ecdbc1;transition-delay:.12s}
-@media(prefers-reduced-motion:reduce){#shelfTools .shelf-active-tool{transition:none!important}}
+/* Active sort/filter highlighting belongs to the moving artwork, not the fixed touch target. */
+#shelfTools .shelf-active-tool>.shelf-tool-content{background:#ecdbc1}
 #shelfDock[data-quick-mode="true"]{--shelf-tools-width:480px}
 #shelfDock[data-local-preview="true"]{--shelf-tools-width:540px}
 #shelfTools #quickAppMode[hidden]{display:none}
 #shelfTools button{width:100%;max-width:60px;min-width:0;height:58px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border-radius:20px}
-#shelfTools .shelf-tool-content{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;pointer-events:none;opacity:0}
+#shelfTools .shelf-tool-content{display:flex;flex:none;width:100%;height:100%;min-width:0;border-radius:inherit;flex-direction:column;justify-content:center;align-items:center;gap:4px;pointer-events:none;opacity:0}
 #shelfDock[data-mode="tools"] #shelfTools .shelf-tool-content{opacity:1}
 #shelfDock:not([data-mode="tools"]) #shelfTools::after{opacity:0;transition-delay:0s}
 @media(prefers-reduced-motion:reduce){#shelfTools::after{transition:none}}
