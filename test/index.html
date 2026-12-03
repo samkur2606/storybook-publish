@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.7.0-test.446"><meta name="storybook-build-commit" content="643b7dc1fa808bf4c1c98420ccbf77cc237f32ca"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.7.0-test.447"><meta name="storybook-build-commit" content="468da9bc34c36b3374ccebd257642424d2995749"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1105,14 +1105,26 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 .personal-data-backup-actions .personal-data-action svg{width:20px;height:20px}
 @media(max-width:350px){.personal-data-backup-actions .personal-data-action{flex-direction:column;gap:4px;padding:8px 4px;font-size:13px}}
 
-.personal-data-export-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:relative;padding-right:44px;min-height:44px}
-.personal-data-export-row .personal-data-status{flex:1;min-width:0}
+.personal-data-export-row{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(44px,auto) auto;position:relative;min-height:44px}
+.personal-data-export-row .personal-data-status{grid-row:1;align-self:center;min-width:0;padding-right:48px}
 .personal-data-help summary{position:absolute;top:0;right:0;width:44px;height:44px;box-sizing:border-box;display:grid;place-items:center;list-style:none;cursor:pointer}
 .personal-data-help summary::before{content:"";position:absolute;inset:8px 0 8px 16px;border:1px solid #d4bc9e;border-radius:7px;pointer-events:none}
 .personal-data-help summary svg{width:18px;height:18px;position:relative;justify-self:end;margin-right:5px}
 .personal-data-help summary:active::before{background:#eadbc7}
 .personal-data-help summary:focus-visible{outline-offset:0}
-.personal-data-help[open]{flex:0 0 100%;width:100%}
+.personal-data-help{grid-row:2;min-width:0}
+.personal-data-help p{margin:0;padding:4px 0 8px}
+.personal-data-help summary:is(:active,:focus-visible){box-shadow:none;outline:none}
+.personal-data-help summary:focus-visible::before{outline:2px solid var(--interaction-ring);outline-offset:1px}
+.personal-data-help summary:active::before{background:#eadbc7}
+@media(forced-colors:active){.personal-data-help summary:focus-visible::before{outline:2px solid Highlight}}
+@supports (interpolate-size: allow-keywords) and selector(details::details-content){
+  .personal-data-help{interpolate-size:allow-keywords}
+  .personal-data-help::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size .32s var(--motion-ease),opacity .24s var(--motion-ease),content-visibility .32s allow-discrete}
+  .personal-data-help[open]::details-content{block-size:auto;opacity:1}
+  .personal-data-help[open] p{animation:none}
+}
+@media(prefers-reduced-motion:reduce){.personal-data-help::details-content{transition:none!important}.personal-data-help[open] p{animation:none!important}}
 @media(prefers-reduced-motion:no-preference){.personal-data-status p{animation:settingsContentIn .24s var(--motion-ease) both}}
 </style></head><body>
 
