@@ -1,5 +1,5 @@
 /* App shell only: downloaded books remain separately in IndexedDB. */
-const CACHE = 'storybook-test-shell-v87';
+const CACHE = 'storybook-test-shell-v88';
 const SHELL = ["./index.html","./test-mode.config.js","./icons/book.svg?v=cream-5","./icons/book-192.png?v=cream-5","./icons/book-512.png?v=cream-5"];
 const ROOT = new URL('./', self.registration.scope);
 const SHELL_PATHS = new Set(SHELL.map(path => new URL(path, ROOT).pathname));
@@ -34,6 +34,11 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname !== ROOT.pathname && !SHELL_PATHS.has(url.pathname)) return;
 
+  if (url.searchParams.has('storybook-refresh-check')) {
+    event.respondWith(fetch(new Request(request, {cache: 'no-store'})));
+    return;
+  }
+
   event.respondWith((async () => {
     try {
       // Fetch the current shell without relying on stale browser HTTP caches.
@@ -45,13 +50,15 @@ self.addEventListener('fetch', event => {
     } catch (error) {
       const cache = await caches.open(CACHE);
       const fallback = await cache.match(request, {ignoreSearch: true});
-      if (fallback) return fallback;
+      if (fallback) return offlineResponse(fallback);
       if (url.pathname === ROOT.pathname) {
         const index = await cache.match(new URL('./index.html', ROOT));
-        if (index) return index;
+        if (index) return offlineResponse(index);
       }
       throw error;
     }
   })());
 });
 
+
+function offlineResponse(response) { const headers=new Headers(response.headers);headers.set('X-Storybook-Offline','1');return new Response(response.body,{status:response.status,statusText:response.statusText,headers}); }
