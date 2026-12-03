@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.7.0-test.447"><meta name="storybook-build-commit" content="468da9bc34c36b3374ccebd257642424d2995749"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.7.0-test.448"><meta name="storybook-build-commit" content="bba6257bed52866853c13a2ee97fe86e32f20f17"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -1114,7 +1114,10 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
 .personal-data-help summary:focus-visible{outline-offset:0}
 .personal-data-help{grid-row:2;min-width:0}
 .personal-data-help p{margin:0;padding:4px 0 8px}
-.personal-data-help summary:is(:active,:focus-visible){box-shadow:none;outline:none}
+/* Keep the expanded hit target transparent, including the global active:not(:disabled) rule. */
+#settingsDialog .personal-data-help summary,
+#settingsDialog .personal-data-help summary:is(:hover,:active,:focus,:focus-visible){background:transparent;box-shadow:none;outline:none;-webkit-tap-highlight-color:transparent}
+#settingsDialog .personal-data-help summary:active::before{background:#eadbc7;box-shadow:none}
 .personal-data-help summary:focus-visible::before{outline:2px solid var(--interaction-ring);outline-offset:1px}
 .personal-data-help summary:active::before{background:#eadbc7}
 @media(forced-colors:active){.personal-data-help summary:focus-visible::before{outline:2px solid Highlight}}
