@@ -15,7 +15,7 @@ Never commit any personal access token, full book ZIP, or private catalog to thi
 ## Production and Test deployment
 
 - **Production:** `/` — stable installed Android PWA from the approved `storybook-app/main` branch.
-- **Test:** `/test/` — automatically published reviewed feature-branch build from the private source repository; Test is not a second installable PWA.
+- **Test:** `/test/` — automatically published active feature-branch build from the private source repository; Test is not a second installable PWA.
 - The app includes the Production/Test mode switch. Test can also be opened directly at https://samkur2606.github.io/storybook-publish/test/.
 - The configured private app repository workflow publishes `main` to the Production root and the single active feature branch to `test/`. A fine-grained repository secret named `STORYBOOK_APP_PUBLISH_TOKEN` is required in the private source repository, limited to Contents: Read and write for this public repository.
 - Recovery URL for a broken Test view: https://samkur2606.github.io/storybook-publish/?mode=production.
