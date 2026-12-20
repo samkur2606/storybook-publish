@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.576"><meta name="storybook-build-commit" content="5b0dad97b5e5024f4ccd1e46fc4a4d6e308eedd6"><meta name="storybook-build-published" content="2026-12-20T20:14:17.586Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.577"><meta name="storybook-build-commit" content="3b6935f4de16c62d48e539e7cc77e9b14994fb6d"><meta name="storybook-build-published" content="2026-12-20T20:19:51.704Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -662,7 +662,7 @@ html.reader-active,body.reader-active{
 }
 
 /* Shared motion: keep the originating action and its expanded tools in one surface. */
-#shelfDock{--shelf-tools-width:420px;--shelf-available-width:calc(100vw - 28px);--dock-motion-duration:var(--motion-enter);position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:58px;height:58px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 5px 22px #50382426;overflow:hidden}
+#shelfDock{--shelf-tools-width:420px;--shelf-available-width:calc(100vw - 28px);--dock-motion-duration:var(--motion-enter);position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:58px;height:58px;max-width:calc(100% - 28px);background:#fff8ed;border:1px solid #d8c4a5;border-radius:28px;box-shadow:0 2px 6px rgba(48,31,18,.38),0 8px 22px rgba(48,31,18,.30);overflow:hidden}
 #shelfDock[data-mode="tools"]{width:var(--shelf-tools-width);height:68px}
 #shelfDock[data-mode=""]{--dock-motion-duration:var(--motion-exit)}
 #shelfDock[data-mode="selection"],#shelfDock[data-mode="filter"],#shelfDock[data-mode="sort"]{width:min(872px,calc(100% - 28px));border-radius:16px}
