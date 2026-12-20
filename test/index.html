@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.566"><meta name="storybook-build-commit" content="5e2acc574492af1af4a845eadb20f7d87eaf682f"><meta name="storybook-build-published" content="2026-12-20T14:01:41.672Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.567"><meta name="storybook-build-commit" content="203b29e3318c34ae8b16287520bb548e0148c722"><meta name="storybook-build-published" content="2026-12-20T14:26:29.806Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -458,10 +458,12 @@ html.reader-active,body.reader-active{
 /* The fast buttons remain visually consistent while their slot closes, even
    though interaction is disabled immediately. Actual book boundaries dim them. */
 #reader .reader-nav .reader-fast:disabled[data-boundary="false"]{opacity:1}
-#reader .reader-nav .reader-fast svg{transition:transform var(--fast-disclosure-duration) var(--motion-ease)}
-#reader .reader-nav #fastPrev svg{transform:translateX(6px) scale(.94)}
-#reader .reader-nav #fastNext svg{transform:translateX(-6px) scale(.94)}
-#reader .reader-nav .toolbar[data-fast-expanded="true"] .reader-fast svg{transform:none}
+/* Only the collapsed slot offsets its icon. In the expanded state the
+   glyph must be exactly centered in its circular pressed/focus surface. */
+#reader .reader-nav .reader-fast-slot:first-child{--fast-icon-offset:6px}
+#reader .reader-nav .reader-fast-slot:last-child{--fast-icon-offset:-6px}
+#reader .reader-nav .reader-fast svg{transform:none;transition:transform var(--fast-disclosure-duration) var(--motion-ease)}
+#reader .reader-nav .toolbar[data-fast-expanded="false"] .reader-fast svg{transform:translateX(var(--fast-icon-offset)) scale(.94)}
 #reader .reader-nav .toolbar button{
   border-radius:999px;box-shadow:none;background:transparent;
   transition:background-color 160ms var(--motion-ease)
