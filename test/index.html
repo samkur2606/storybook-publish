@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.591"><meta name="storybook-build-commit" content="03976ef829e5059b7fd2e5732133d32c6474e23c"><meta name="storybook-build-published" content="2026-12-21T14:36:03.232Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.592"><meta name="storybook-build-commit" content="b0a22dc479f9349d7206c32a30088a9e76add75e"><meta name="storybook-build-published" content="2026-12-21T14:45:37.345Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -641,6 +641,8 @@ html.reader-active,body.reader-active{
 #catalogBranchList button[aria-selected="true"]{background:#f0dfc5;font-weight:650}
 #catalogBranchList button[aria-selected="true"]::after{content:"✓";flex:none;color:#795436}
 #catalogBranchList button:hover,#catalogBranchList button:focus-visible{background:#ead4b4}
+#settingsDialog .settings-section[open]:has(#catalogBranchList:not([hidden])){position:relative;z-index:3}
+#settingsDialog:has(#catalogBranchList:not([hidden])) .settings-toolbar{z-index:4}
 @media(forced-colors:active){#catalogBranchList button[aria-selected="true"]{outline:2px solid Highlight}}
 #catalogSettings .catalog-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #catalogSettings .catalog-buttons button{min-height:44px;padding:8px 12px;border:1px solid #d4bc9e;border-radius:10px;background:#fffaf0;color:#543820;font:inherit;font-size:13px;font-weight:650}
@@ -925,6 +927,8 @@ body>main.shelf-options-open{padding-bottom:max(var(--shelf-bottom),calc(250px +
   :is(#settingsDialog,#bookInfoDialog) .settings-section{interpolate-size:allow-keywords}
   :is(#settingsDialog,#bookInfoDialog) .settings-section::details-content{block-size:0;overflow:clip;transition:block-size var(--disclosure-duration) var(--motion-ease),content-visibility var(--disclosure-duration) allow-discrete;transition-behavior:allow-discrete}
   :is(#settingsDialog,#bookInfoDialog) .settings-section[open]::details-content{block-size:auto}
+  /* The branch picker overlays the following cards; do not clip its interactive list. */
+  #settingsDialog .settings-section[open]:has(#catalogBranchList:not([hidden]))::details-content{overflow:visible}
   :is(#settingsDialog,#bookInfoDialog) .settings-section>.settings-section-body{transform:translateY(-100%);transition:transform var(--disclosure-duration) var(--motion-ease)}
   :is(#settingsDialog,#bookInfoDialog) .settings-section[open]>.settings-section-body{animation:none;transform:translateY(0)}
   @starting-style{
