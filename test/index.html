@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.592"><meta name="storybook-build-commit" content="b0a22dc479f9349d7206c32a30088a9e76add75e"><meta name="storybook-build-published" content="2026-12-21T14:45:37.345Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f2e7"><meta name="storybook-build-version" content="2.12.0-test.593"><meta name="storybook-build-commit" content="ef168af072fcfa1e19e1234a96e651944eab9fad"><meta name="storybook-build-published" content="2026-12-21T14:51:58.697Z"><title>Mein Bücherregal</title><link rel="apple-touch-icon" sizes="192x192" href="./icons/book-192.png?v=cream-5"><link rel="icon" type="image/png" sizes="192x192" href="./icons/book-192.png?v=cream-5"><script>
 /* Preserve the installed production entry while honoring the last selected mode. */
 const APP_MODE_KEY='storybook.app.mode.v1';
 const TEST_MODE_UNLOCK_KEY='storybook.app.test-unlocked.v1';
@@ -552,16 +552,16 @@ html.reader-active,body.reader-active{
    in its grid cell; fade and gently slide only the other control surfaces. */
 #reader .reader-top :is(.reader-title,#more),#reader .reader-nav{
   opacity:1;transform:none;visibility:visible;
-  transition:opacity 340ms var(--motion-ease),transform 340ms var(--motion-ease),visibility 0s
+  transition:opacity 460ms var(--motion-ease),transform 460ms var(--motion-ease),visibility 0s
 }
 #reader.fullscreen-chrome-hidden .reader-top :is(.reader-title,#more),#reader.fullscreen-chrome-hidden .reader-nav{
   opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity 240ms var(--motion-ease),transform 240ms var(--motion-ease),visibility 0s 240ms
+  transition:opacity 360ms var(--motion-ease),transform 360ms var(--motion-ease),visibility 0s 360ms
 }
-#reader.fullscreen-chrome-hidden .reader-top :is(.reader-title,#more){transform:translateY(-6px)}
-#reader.fullscreen-chrome-hidden .reader-nav{transform:translateY(8px)}
+#reader.fullscreen-chrome-hidden .reader-top :is(.reader-title,#more){transform:translateY(-10px)}
+#reader.fullscreen-chrome-hidden .reader-nav{transform:translateY(12px)}
 #reader.fullscreen-chrome-hidden #menu{
-  transition:opacity 240ms var(--motion-ease),transform 240ms var(--motion-ease),visibility 0s 240ms
+  transition:opacity 360ms var(--motion-ease),transform 360ms var(--motion-ease),visibility 0s 360ms
 }
 #reader #fullscreenExit{transition:background-color 180ms var(--motion-ease),transform 180ms var(--motion-ease)}
 #reader #fullscreenExit:active:not(:disabled){background:rgba(121,84,54,.20);transform:scale(.94)}
